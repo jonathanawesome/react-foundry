@@ -1,0 +1,4 @@
+{
+  "extends": "./react-foundry/tsconfig.json",
+  "include": ["react-foundry/src"]
+}

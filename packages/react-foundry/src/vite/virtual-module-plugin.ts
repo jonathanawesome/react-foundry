@@ -572,6 +572,15 @@ export function createVirtualModulePlugin(
       return { code: appendRenderRegistrations(code, meta.previews), map: null }
     },
 
+    // Runs when a build finishes and when the dev server closes, a restart
+    // included. The service owns a compiler process, which would otherwise live
+    // until this one exits. Cleared rather than left closed, so a later request
+    // builds a new one.
+    closeBundle() {
+      propDocs?.close()
+      propDocs = undefined
+    },
+
     configureServer(server) {
       server.middlewares.use(docsMiddleware(docsService))
 
@@ -683,7 +692,7 @@ export type DocsSource = { kind: 'import' } | { kind: 'fetch'; base: string }
  * first request rather than at server start.
  */
 export function docsMiddleware(
-  docsService: () => PropDocsService | null
+  docsService: () => Pick<PropDocsService, 'docsFor'> | null
 ): (req: IncomingMessage, res: ServerResponse, next: () => void) => void {
   return (req, res, next) => {
     const url = req.url ?? ''
