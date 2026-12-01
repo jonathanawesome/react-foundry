@@ -101,6 +101,7 @@ describe('prop docs', () => {
   })
 
   afterAll(() => {
+    service.close()
     rmSync(dir, { recursive: true, force: true })
   })
 

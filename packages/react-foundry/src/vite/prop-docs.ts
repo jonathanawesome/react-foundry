@@ -37,6 +37,8 @@ export type FileDocs = Record<string, ControlDocs>
 export interface PropDocsService {
   /** Docs for one preview file, or nothing for a file that binds no schema to a component. */
   docsFor(file: string): FileDocs
+  /** Ends the compiler process. The service is not usable afterwards. */
+  close(): void
 }
 
 /**
@@ -234,6 +236,11 @@ export function createPropDocsService(
       if (!project || !source) return {}
 
       return extractFileDocs(compiler, project.checker, source)
+    },
+
+    close() {
+      snapshot = undefined
+      api.close()
     },
   }
 }
