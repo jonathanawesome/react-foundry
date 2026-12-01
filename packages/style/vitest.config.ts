@@ -8,6 +8,10 @@ export default defineConfig({
   test: {
     // jsdom for the component tests; the pure utils tests run fine under it too.
     environment: 'jsdom',
+    // Node 25 and later define their own global `localStorage`, which is undefined
+    // unless Node is given a file to back it. The jsdom environment leaves an existing
+    // global alone, so without this the tests get Node's empty one instead of jsdom's.
+    execArgv: ['--no-experimental-webstorage'],
     setupFiles: ['./tests/setup.ts'],
   },
 })

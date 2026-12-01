@@ -73,7 +73,7 @@ react-foundry/
 
 ## Development
 
-Requires Node >= 22 and pnpm 10.x.
+Requires Node >= 26 and pnpm 10.x.
 
 ```bash
 pnpm install           # install dependencies

@@ -34,11 +34,11 @@
   ],
   "packageManager": "pnpm@10.34.9",
   "engines": {
-    "node": ">=22",
+    "node": ">=26",
     "pnpm": "10.x"
   },
   "dependencies": {
-    "@types/node": "24.10.1",
+    "@types/node": "26.6.6",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "react": "catalog:",
