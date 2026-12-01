@@ -1,6 +1,6 @@
 {
   "name": "react-foundry",
-  "version": "0.0.19",
+  "version": "0.0.20",
   "description": "A lightweight component development environment for React",
   "license": "MIT",
   "type": "module",

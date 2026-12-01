@@ -1,5 +1,11 @@
 # react-foundry
 
+## 0.0.20
+
+### Patch Changes
+
+- 1b9ee1b: Prop docs now use the TypeScript 7 API and need TypeScript 7; on older versions the info mark shows the control's own definition. Fixes a crash when TypeScript 7 was installed.
+
 ## 0.0.19
 
 ### Patch Changes
