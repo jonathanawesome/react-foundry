@@ -1,6 +1,6 @@
-import { Provider } from 'virtual:react-foundry-providers'
 import { findLeaf, findNode, isPreview } from '@react-foundry/core'
 import { ComponentLanding, createRoute, Preview } from '@react-foundry/ui'
+import { Provider } from 'virtual:react-foundry-providers'
 
 import { discoverNav } from '../nav'
 import { rootRoute } from './root-route'

@@ -44,7 +44,7 @@ export async function renderWithRouter(ui: ReactNode, initialPath = '/') {
   // against the pre-route DOM.
   await router.load()
 
-  // biome-ignore lint/suspicious/noExplicitAny: the router is intentionally unregistered
+  // oxlint-disable-next-line typescript/no-explicit-any -- the router is intentionally unregistered
   const result = render(<RouterProvider router={router as any} />)
 
   // Return the router too, so tests can assert on the location a component wrote.

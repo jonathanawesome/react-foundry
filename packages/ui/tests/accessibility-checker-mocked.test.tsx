@@ -24,9 +24,9 @@ const CLEAR = 'Clear highlight'
 
 const preview = createPreview(() => (
   <div>
-    {/* biome-ignore lint/a11y/useAltText: the violations here are fabricated anyway */}
+    {/* oxlint-disable-next-line jsx-a11y/alt-text -- the violations here are fabricated anyway */}
     <img className="first" src="a.png" />
-    {/* biome-ignore lint/a11y/useAltText: the violations here are fabricated anyway */}
+    {/* oxlint-disable-next-line jsx-a11y/alt-text -- the violations here are fabricated anyway */}
     <img className="second" src="b.png" />
   </div>
 ))
@@ -148,7 +148,7 @@ function Checker({
   return (
     <ThemeContext.Provider value={{ theme, resolvedTheme: theme, setTheme: () => {} }}>
       <div ref={ref}>
-        {/* biome-ignore lint/a11y/useAltText: the violation is fabricated by the mock */}
+        {/* oxlint-disable-next-line jsx-a11y/alt-text -- the violation is fabricated by the mock */}
         <img className="first" src="a.png" />
       </div>
       {/* onPin is wired but inert: locate buttons only render when a handler exists, and

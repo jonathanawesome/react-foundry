@@ -7,7 +7,7 @@ import type { ComponentProps, ElementType, ReactNode } from 'react'
  *
  * Same declaration-merging pattern TanStack Router uses for its route tree.
  */
-// biome-ignore lint/suspicious/noEmptyInterface: intentionally empty, users augment it
+// oxlint-disable-next-line typescript/no-empty-object-type -- intentionally empty, users augment it
 export interface Register {}
 
 /**
@@ -41,11 +41,10 @@ type FlattenNavItems<
   Prefix extends string = '',
 > = Items extends readonly (infer Item)[]
   ? Item extends { label: infer Label extends string }
-    ?
-        | JoinNavPath<Prefix, Label>
-        | (Item extends { children: infer Children }
-            ? FlattenNavItems<Children, JoinNavPath<Prefix, Label>>
-            : never)
+    ? | JoinNavPath<Prefix, Label>
+      | (Item extends { children: infer Children }
+          ? FlattenNavItems<Children, JoinNavPath<Prefix, Label>>
+          : never)
     : never
   : never
 
@@ -323,11 +322,8 @@ type ScalarControlFor<T> = unknown extends T
       : [T] extends [number]
         ? Extract<ControlDef, { type: 'number' | 'range' }>
         : [T] extends [string]
-          ?
-              | OptionsControl<T>
-              | (string extends T
-                  ? Extract<ControlDef, { type: 'text' | 'color' }>
-                  : never)
+          ? | OptionsControl<T>
+            | (string extends T ? Extract<ControlDef, { type: 'text' | 'color' }> : never)
           : string extends T
             ? Extract<ControlDef, { type: 'text' }>
             : never
@@ -347,9 +343,7 @@ type ScalarControlFor<T> = unknown extends T
  */
 type IsCallable<T> = T extends (...args: never[]) => unknown
   ? true
-  : T extends abstract new (
-        ...args: never[]
-      ) => unknown
+  : T extends abstract new (...args: never[]) => unknown
     ? true
     : false
 
@@ -414,9 +408,9 @@ type GroupMemberControlFor<V> = DerivedControlFor<V> | ScalarControlFor<NonNull<
  * same as {@link ControllableProps} does a level up.
  */
 type ControlGroupFor<T> = {
-  [K in keyof T as [GroupMemberControlFor<T[K]>] extends [never]
-    ? never
-    : K]?: GroupMemberControlFor<T[K]>
+  [
+    K in keyof T as [GroupMemberControlFor<T[K]>] extends [never] ? never : K
+  ]?: GroupMemberControlFor<T[K]>
 }
 
 /**
@@ -529,9 +523,9 @@ export type ControlFor<T> = EntryControlFor<T> | ListControlFor<T>
  * so the intent reads as "React's own props, not the component's API".
  */
 type PropTypes<C extends ElementType> = {
-  [K in keyof ComponentProps<C> as K extends 'key' | 'ref'
-    ? never
-    : K]: ComponentProps<C>[K]
+  [
+    K in keyof ComponentProps<C> as K extends 'key' | 'ref' ? never : K
+  ]: ComponentProps<C>[K]
 }
 
 /**
@@ -543,9 +537,9 @@ type PropTypes<C extends ElementType> = {
  * `children`, say — carries no controllable props at all.
  */
 export type ControllableProps<C extends ElementType> = {
-  [K in keyof PropTypes<C> as [ControlFor<PropTypes<C>[K]>] extends [never]
-    ? never
-    : K]?: ControlFor<PropTypes<C>[K]>
+  [
+    K in keyof PropTypes<C> as [ControlFor<PropTypes<C>[K]>] extends [never] ? never : K
+  ]?: ControlFor<PropTypes<C>[K]>
 }
 
 /** The group arm of a prop's {@link ControlFor}: the one member without a `type` key. */

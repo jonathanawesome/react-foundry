@@ -236,7 +236,7 @@ describe('Toolbar', () => {
       render(
         <>
           <Toolbar />
-          {/* biome-ignore lint/a11y/useSemanticElements: a rich text editor is the real case */}
+          {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a rich text editor is the real case */}
           <div contentEditable role="textbox" tabIndex={0} aria-label="an editor" />
         </>
       )

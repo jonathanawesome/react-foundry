@@ -8,8 +8,8 @@ import type { ReactNode } from 'react'
 
 import { CollapsibleSection } from '../collapsible-section/collapsible-section'
 import { ControlField, labelOf } from '../control-field/control-field'
-import { Icon } from '../icon/icon'
 import { IconButton } from '../icon-button/icon-button'
+import { Icon } from '../icon/icon'
 import { Tooltip } from '../tooltip/tooltip'
 import { listFieldStyles as s } from './list-field.css'
 

@@ -6,7 +6,7 @@ import type { NavItem, NavNode, PreviewFile, PreviewLeaf } from './types'
  * Previews that cannot be placed still render, just not where they meant, so a
  * warning beats an exception here.
  */
-// biome-ignore lint/suspicious/noConsole: these diagnostics are the point
+// oxlint-disable-next-line no-console -- these diagnostics are the point
 const warn = (message: string) => console.warn(`[react-foundry] ${message}`)
 
 /**

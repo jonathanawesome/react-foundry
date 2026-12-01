@@ -142,7 +142,6 @@ export function Tooltip({ label, shortcut, detail, children }: TooltipProps) {
     //
     // The wrapper is not the interactive thing, it only observes the control it
     // wraps; giving it a role would put a second, empty control in the tree.
-    // biome-ignore lint/a11y/noStaticElementInteractions: it observes, it does not act
     <span
       ref={wrapperRef}
       className={tooltipStyles.wrapper}

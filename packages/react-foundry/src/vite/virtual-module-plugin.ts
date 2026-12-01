@@ -109,7 +109,6 @@ export function parsePreviewExports(source: string): ParsedPreview[] {
 
   PREVIEW_DECLARATION.lastIndex = 0
   let match: RegExpExecArray | null
-  // biome-ignore lint/suspicious/noAssignInExpressions: the exec/assign loop is the idiom
   while ((match = PREVIEW_DECLARATION.exec(source)) !== null) {
     previews.push({
       exportName: match[1],

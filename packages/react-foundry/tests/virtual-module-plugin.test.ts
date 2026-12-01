@@ -1088,24 +1088,20 @@ describe('docsUrl', () => {
 })
 
 describe('isSourceFile', () => {
-  it.each([
-    '/p/button.tsx',
-    '/p/button.ts',
-    '/p/util.js',
-    '/p/x.mts',
-  ])('is true for %s, whose edit may change a prop', (file) => {
-    expect(isSourceFile(file)).toBe(true)
-  })
+  it.each(['/p/button.tsx', '/p/button.ts', '/p/util.js', '/p/x.mts'])(
+    'is true for %s, whose edit may change a prop',
+    (file) => {
+      expect(isSourceFile(file)).toBe(true)
+    }
+  )
 
   // A preview file reloads on its own path, and a stylesheet declares no props.
-  it.each([
-    '/p/a.preview.tsx',
-    '/p/a.css.ts.map',
-    '/p/a.css',
-    '/p/a.md',
-  ])('is false for %s', (file) => {
-    expect(isSourceFile(file)).toBe(false)
-  })
+  it.each(['/p/a.preview.tsx', '/p/a.css.ts.map', '/p/a.css', '/p/a.md'])(
+    'is false for %s',
+    (file) => {
+      expect(isSourceFile(file)).toBe(false)
+    }
+  )
 })
 
 describe('docsMiddleware', () => {

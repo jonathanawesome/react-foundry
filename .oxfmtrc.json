@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 90,
+  "singleQuote": true,
+  "trailingComma": "es5",
+  "semi": false,
+  "sortPackageJson": false,
+  "sortImports": {
+    "newlinesBetween": false,
+    "partitionByNewline": true,
+    "groups": [
+      "builtin",
+      "external",
+      ["internal", "subpath"],
+      "parent",
+      ["sibling", "index"],
+      "unknown"
+    ]
+  },
+  "ignorePatterns": ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html"]
+}

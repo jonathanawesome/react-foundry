@@ -142,7 +142,7 @@ export function createPreview<const S extends ControlSchema>(options: {
 export function createPreview(
   input:
     | RenderFn
-    // biome-ignore lint/suspicious/noExplicitAny: widened to cover both overloads
+    // oxlint-disable-next-line typescript/no-explicit-any -- widened to cover both overloads
     | { label?: string; controls?: ControlSchema; render: (values: any) => ReactNode }
 ): Preview {
   const isBare = typeof input === 'function'

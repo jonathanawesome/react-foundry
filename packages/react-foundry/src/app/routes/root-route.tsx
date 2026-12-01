@@ -1,6 +1,5 @@
 /// <reference types="vite/client" />
 
-import { foundryTitle } from 'virtual:react-foundry-config'
 import { ThemeProvider } from '@react-foundry/style'
 import {
   createRootRoute,
@@ -12,6 +11,7 @@ import {
   useMatch,
 } from '@react-foundry/ui'
 import { useEffect } from 'react'
+import { foundryTitle } from 'virtual:react-foundry-config'
 
 import { discoverNav } from '../nav'
 

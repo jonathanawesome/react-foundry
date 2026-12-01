@@ -1,5 +1,5 @@
-import { Provider } from 'virtual:react-foundry-providers'
 import { createRoute, Preview } from '@react-foundry/ui'
+import { Provider } from 'virtual:react-foundry-providers'
 
 import { rootRoute } from './root-route'
 

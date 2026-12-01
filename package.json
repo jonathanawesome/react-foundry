@@ -7,12 +7,12 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "lint": "biome lint .",
-    "lint:fix": "biome lint . --write",
-    "format": "biome format .",
-    "format:fix": "biome format . --write",
-    "check": "biome check .",
-    "check:fix": "biome check . --write",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt --check",
+    "format:fix": "oxfmt",
+    "check": "oxlint && oxfmt --check",
+    "check:fix": "oxlint --fix && oxfmt",
     "test": "turbo run test",
     "types": "turbo run types",
     "demo": "pnpm --filter demo dev",
@@ -47,7 +47,8 @@
     "typescript": "catalog:"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.4.4",
-    "@changesets/cli": "2.31.1"
+    "@changesets/cli": "2.31.1",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0"
   }
 }

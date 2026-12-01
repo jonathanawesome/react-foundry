@@ -8,7 +8,7 @@ export const createSelectors = <S extends UseBoundStore<StoreApi<object>>>(_stor
   const store = _store as WithSelectors<typeof _store>
   store.use = {}
   for (const k of Object.keys(store.getState())) {
-    // biome-ignore lint/suspicious/noExplicitAny: dynamic property assignment on zustand store
+    // oxlint-disable-next-line typescript/no-explicit-any -- dynamic property assignment on zustand store
     ;(store.use as any)[k] = () => store((s) => s[k as keyof typeof s])
   }
 

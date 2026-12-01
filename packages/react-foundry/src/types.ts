@@ -133,10 +133,9 @@ export interface FoundryConfig {
   viteConfig?: ViteUserConfig
 }
 
-export interface ResolvedFoundryConfig
-  extends Required<
-    Omit<FoundryConfig, 'viteConfig' | 'theme' | 'title' | 'navTypesPath'>
-  > {
+export interface ResolvedFoundryConfig extends Required<
+  Omit<FoundryConfig, 'viteConfig' | 'theme' | 'title' | 'navTypesPath'>
+> {
   viteConfig: ViteUserConfig
   theme?: ThemeConfig
   title?: string
