@@ -43,7 +43,9 @@ describe('the app route tree', () => {
     const { match } = await loadAt('/Forms/Button/Basic')
 
     expect(match?.routeId).toBe('/$')
-    expect((match?.params as { _splat?: string })._splat).toBe('Forms/Button/Basic')
+    expect((match?.params as { _splat?: string } | undefined)?._splat).toBe(
+      'Forms/Button/Basic'
+    )
   })
 
   it('loads the preview the nav path names', async () => {

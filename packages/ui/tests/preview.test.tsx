@@ -18,7 +18,13 @@ describe('Preview', () => {
   })
 
   it('renders the given preview', async () => {
-    await renderWithRouter(<Preview preview={createPreview(() => <p>Hello</p>)} />)
+    await renderWithRouter(
+      <Preview
+        preview={createPreview(() => (
+          <p>Hello</p>
+        ))}
+      />
+    )
 
     expect(screen.getByText('Hello')).toBeInTheDocument()
   })
@@ -242,7 +248,12 @@ describe('Preview', () => {
     )
 
     await renderWithRouter(
-      <Preview preview={createPreview(() => <p>Inside</p>)} Provider={Provider} />
+      <Preview
+        preview={createPreview(() => (
+          <p>Inside</p>
+        ))}
+        Provider={Provider}
+      />
     )
 
     const wrapper = screen.getByTestId('consumer-provider')
@@ -304,7 +315,12 @@ describe('Preview', () => {
 
     it('marks the canvas as occupied once a preview renders', async () => {
       const { container } = await renderWithRouter(
-        <Preview preview={createPreview(() => <p>Hello</p>)} Provider={Provider} />
+        <Preview
+          preview={createPreview(() => (
+            <p>Hello</p>
+          ))}
+          Provider={Provider}
+        />
       )
 
       expect(container.querySelector('[data-foundry-canvas]')).toHaveAttribute(

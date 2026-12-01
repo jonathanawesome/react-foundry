@@ -73,7 +73,7 @@ react-foundry/
 
 ## Development
 
-Requires Node >= 22 and pnpm 10.x.
+Requires Node >= 26 and pnpm 10.x.
 
 ```bash
 pnpm install           # install dependencies
@@ -83,7 +83,7 @@ pnpm theme-warm        # run the anchors-only theme app (port 5175)
 pnpm build             # build the publishable react-foundry package (dist/)
 pnpm test              # run all package test suites (vitest)
 pnpm types             # typecheck every package
-pnpm check             # lint and format check (biome)
+pnpm check             # lint and format check (oxlint, oxfmt)
 pnpm check:fix         # apply lint and format fixes
 pnpm validate          # types + check
 pnpm changeset         # record a change for the next release

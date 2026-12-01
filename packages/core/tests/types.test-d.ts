@@ -257,7 +257,7 @@ const DomButton = (_props: DomButtonProps): ReactNode => null
 
 interface EdgeProps {
   nullable?: 'a' | 'b' | null
-  // biome-ignore lint/suspicious/noExplicitAny: `inlist?: any` in @types/react is the real case
+  // oxlint-disable-next-line typescript/no-explicit-any -- `inlist?: any` in @types/react is the real case
   loose?: any
   mystery?: unknown
   nothing?: never
@@ -837,7 +837,7 @@ interface TagListProps {
   tags?: string[]
   matrix?: string[][]
   handlers?: (() => void)[]
-  // biome-ignore lint/suspicious/noExplicitAny: an array of any is the case under test
+  // oxlint-disable-next-line typescript/no-explicit-any -- an array of any is the case under test
   anything?: any[]
 }
 

@@ -54,7 +54,7 @@ describe('AccessibilityChecker', () => {
         return (
           <>
             <div ref={ref}>
-              {/* biome-ignore lint/a11y/useAltText: the missing alt is what axe must catch */}
+              {/* oxlint-disable-next-line jsx-a11y/alt-text -- the missing alt is what axe must catch */}
               <img src="broken.png" />
             </div>
             <AccessibilityChecker targetRef={ref} isEnabled={true} />

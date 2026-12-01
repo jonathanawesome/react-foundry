@@ -36,7 +36,7 @@ export const ScatteredViolations = createPreview({
   render: () => (
     <div style={{ maxWidth: 560 }}>
       <Section title="Image without alt text">
-        {/* biome-ignore lint/a11y/useAltText: failing this rule is the whole point */}
+        {/* oxlint-disable-next-line jsx-a11y/alt-text -- failing this rule is the whole point */}
         <img src="/does-not-exist.png" width={120} height={80} />
       </Section>
 
@@ -45,7 +45,7 @@ export const ScatteredViolations = createPreview({
       </Section>
 
       <Section title="Link with no accessible name">
-        {/* biome-ignore lint/a11y/useAnchorContent: failing this rule is the whole point */}
+        {/* oxlint-disable-next-line jsx-a11y/anchor-has-content -- failing this rule is the whole point */}
         <a
           href="https://example.com"
           style={{ display: 'inline-block', width: 160, height: 32, background: '#ddd' }}
