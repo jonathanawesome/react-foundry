@@ -18,7 +18,11 @@ export default defineConfig({
   // Only the public entry has a stable API worth shipping types for. The TS program
   // compiles `@react-foundry/core`'s raw `.ts` sources into declarations and inlines
   // them (core ships no prebuilt `.d.ts`), so its re-exported types land in index.d.ts.
-  dts: { entry: 'src/index.ts' },
+  //
+  // On TypeScript 7 the declarations come from the native compiler, run with its
+  // `rootDir` set to the folder the tsconfig is in. Core's sources are outside this
+  // package, so the dts tsconfig sits one level up, where one root covers both.
+  dts: { entry: 'src/index.ts', tsconfig: '../tsconfig.dts.json' },
   // The client build + app copy already populated dist/; don't wipe them.
   clean: false,
   deps: {

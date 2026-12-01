@@ -160,4 +160,16 @@ describe('prop docs', () => {
   it('returns nothing for a file it does not know', () => {
     expect(service.docsFor(join(dir, 'missing.preview.tsx'))).toEqual({})
   })
+
+  // Last, since it rewrites the component the other tests read.
+  it('picks up an edit to the component', () => {
+    writeFileSync(
+      join(dir, 'button.tsx'),
+      component.replace('Which look the button takes.', 'How the button looks.')
+    )
+
+    expect(service.docsFor(file).Playground?.variant?.description).toBe(
+      'How the button looks.'
+    )
+  })
 })
