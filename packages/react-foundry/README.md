@@ -486,8 +486,9 @@ Every control carries an info mark. Hover or focus it for the prop the control d
 declared on the component: `variant?: 'primary' | 'danger'`, with the prop's JSDoc under
 it. The dev server reads these with the TypeScript compiler from the `controlsFor` call a
 preview's controls came from, following a hoisted or imported schema and a spread of one
-into another. Where there is nothing to read, a schema from `defineControls` or a project
-without `typescript`, the mark shows the control's own definition instead: its kind,
+into another. This needs TypeScript 7 in the project, and Node 22.12 or later to load its
+API. Where there is nothing to read, a schema from `defineControls` or a project on an
+older TypeScript or none, the mark shows the control's own definition instead: its kind,
 options or range, and default. The docs for a preview are read when it is first opened,
 which can take a moment while the compiler loads the project's types, and read again when
 you edit a source file, so a change to a component's props shows up without a reload.
