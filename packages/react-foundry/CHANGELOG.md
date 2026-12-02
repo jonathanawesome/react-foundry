@@ -1,5 +1,12 @@
 # react-foundry
 
+## 0.0.21
+
+### Patch Changes
+
+- 6c16d0c: Runtime dependencies are now caret ranges instead of exact versions, so your package manager can dedupe them and pick up patch releases without waiting for a Foundry release.
+- 6c16d0c: Preview discovery now uses Node's built-in `glob` instead of the `glob` package, which removes that dependency and the advisories that came with it. This raises the minimum Node to 22.17, and a `previews` pattern no longer matches through a symlinked directory.
+
 ## 0.0.20
 
 ### Patch Changes
