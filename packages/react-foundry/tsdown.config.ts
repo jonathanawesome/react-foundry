@@ -37,7 +37,6 @@ export default defineConfig({
       /^@vanilla-extract\/vite-plugin(\/|$)/,
       /^esbuild(\/|$)/,
       /^cac(\/|$)/,
-      /^glob(\/|$)/,
       /^picocolors(\/|$)/,
       // Native binary pulled in transitively (chokidar/vite); must never be bundled.
       /^fsevents(\/|$)/,

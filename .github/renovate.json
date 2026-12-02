@@ -5,14 +5,16 @@
   "description": [
     "Versions are pinned exactly, so every upgrade arrives as a reviewable PR",
     "rather than resolving silently on install. Renovate updates pnpm catalog",
-    "entries in pnpm-workspace.yaml directly, which is why it is preferred here."
+    "entries in pnpm-workspace.yaml directly, which is why it is preferred here.",
+    "The one exception is the runtime dependencies react-foundry publishes,",
+    "which are caret ranges for the consumer's sake (see packageRules)."
   ],
 
   "minimumReleaseAge": "7 days",
   "internalChecksFilter": "strict",
   "rangeStrategy": "pin",
   "prCreation": "not-pending",
-  "dependencyDashboard": true,
+  "dependencyDashboard": { "enabled": true },
   "labels": ["dependencies"],
 
   "lockFileMaintenance": {
@@ -30,6 +32,12 @@
       "description": "engines is the supported range, not a version to pin. Left under rangeStrategy: pin, Renovate rewrote `node: >=22` to one exact Node, which the published package would then demand of every consumer.",
       "matchDepTypes": ["engines"],
       "enabled": false
+    },
+    {
+      "description": "The published package's runtime dependencies are caret ranges, so a consumer can dedupe them and take a patch without waiting for a release. `bump` keeps the caret and raises its floor; left under rangeStrategy: pin, Renovate would turn them back into exact versions.",
+      "matchFileNames": ["packages/react-foundry/package.json"],
+      "matchDepTypes": ["dependencies"],
+      "rangeStrategy": "bump"
     },
     {
       "description": "vanilla-extract packages must move together. A css bump without a matching vite-plugin bump can resolve two copies, and its file-scope keying breaks the build when that happens.",
