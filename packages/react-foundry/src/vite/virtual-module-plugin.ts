@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, watch } from 'node:fs'
+import { glob } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { resolve } from 'node:path'
-import { glob } from 'glob'
 import pc from 'picocolors'
 import type { Plugin, ViteDevServer } from 'vite'
 
@@ -628,7 +628,8 @@ export function createVirtualModulePlugin(
 
       if (id !== RESOLVED_VIRTUAL_MODULE_ID) return
 
-      const files = await glob(searchPattern, { absolute: true })
+      const files: string[] = []
+      for await (const file of glob(searchPattern)) files.push(file)
 
       // Log on the first load and whenever the count changes, so adding or
       // removing a preview is visible without spamming on every reload.
