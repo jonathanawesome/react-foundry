@@ -14,7 +14,7 @@
   "internalChecksFilter": "strict",
   "rangeStrategy": "pin",
   "prCreation": "not-pending",
-  "dependencyDashboard": true,
+  "dependencyDashboard": { "enabled": true },
   "labels": ["dependencies"],
 
   "lockFileMaintenance": {
