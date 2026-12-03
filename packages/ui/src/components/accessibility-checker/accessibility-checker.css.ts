@@ -1,4 +1,4 @@
-import { style, themeContract } from '@react-foundry/style'
+import { globalStyle, keyframes, style, themeContract } from '@react-foundry/style'
 
 const PANEL_HEIGHT = '40vh'
 
@@ -8,6 +8,36 @@ const PANEL_HEIGHT = '40vh'
  * the collapse as an instant jump, which is what it used to be.
  */
 const HEADER_HEIGHT = '48px'
+
+const fadeIn = keyframes({
+  from: { opacity: 0 },
+})
+
+// Holds the right-hand status: the issue count, the pass mark, the unchecked count.
+// Grouping them means only the group needs pushing right, however many are showing.
+const headerStatus = style({
+  marginLeft: 'auto',
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+
+  // Dims while a scan is in flight, since what it shows is about to be replaced. A
+  // scan shorter than the transition barely gets the dim started before it reverses,
+  // so a quick re-run that changes nothing hardly registers.
+  transition: `opacity 0.2s ${themeContract.motion.authentic}`,
+
+  selectors: {
+    '&[data-scanning="true"]': {
+      opacity: 0.4,
+    },
+  },
+})
+
+// A result that was not there before the scan fades in rather than popping. Global
+// because the children are Badges and the pass mark, which this file does not style.
+globalStyle(`${headerStatus} > *`, {
+  animation: `${fadeIn} 0.2s ${themeContract.motion.authentic}`,
+})
 
 export const accessibilityCheckerStyles = {
   /**
@@ -97,21 +127,7 @@ export const accessibilityCheckerStyles = {
     color: themeContract.colors.textMuted,
   }),
 
-  scanningIndicator: style({
-    marginLeft: 'auto',
-    color: themeContract.colors.accent,
-    fontSize: '12px',
-    animation: 'pulse 1.5s ease-in-out infinite',
-  }),
-
-  // Holds the right-hand status: the issue count, the pass mark, the unchecked count.
-  // Grouping them means only the group needs pushing right, however many are showing.
-  headerStatus: style({
-    marginLeft: 'auto',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-  }),
+  headerStatus,
 
   passedIndicator: style({
     display: 'flex',

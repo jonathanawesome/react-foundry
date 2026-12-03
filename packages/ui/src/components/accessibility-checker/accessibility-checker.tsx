@@ -234,32 +234,34 @@ export function AccessibilityChecker({
               {resolvedTheme}
             </span>
           )}
-          {isScanning ? (
-            <span className={accessibilityCheckerStyles.scanningIndicator}>
-              Scanning...
-            </span>
-          ) : (
-            <span className={accessibilityCheckerStyles.headerStatus}>
-              {violations.length > 0 && (
-                <Badge tone="danger">
-                  {violations.length} issue{violations.length !== 1 ? 's' : ''} (
-                  {totalViolations} instance
-                  {totalViolations !== 1 ? 's' : ''})
-                </Badge>
-              )}
-              {/* Only a clean sweep counts as passing. Saying "Passed" next to results
-                  axe could not reach a verdict on would overstate what was checked. */}
-              {violations.length === 0 && incomplete.length === 0 && lastScanTime && (
-                <span className={accessibilityCheckerStyles.passedIndicator}>
-                  <Icon name="Circle" weight="fill" size={'sm'} />
-                  Passed
-                </span>
-              )}
-              {incomplete.length > 0 && (
-                <Badge tone="caution">{totalIncomplete} unchecked</Badge>
-              )}
-            </span>
-          )}
+          {/* Stays mounted through a scan, dimmed, rather than making way for a
+              "scanning" label: most scans are over in a blink, and swapping the status
+              out and back for one is a flicker. The re-run icon's spin says a scan is
+              running; `aria-busy` says it to assistive tech. */}
+          <span
+            className={accessibilityCheckerStyles.headerStatus}
+            data-scanning={isScanning}
+            aria-busy={isScanning}
+          >
+            {violations.length > 0 && (
+              <Badge tone="danger">
+                {violations.length} issue{violations.length !== 1 ? 's' : ''} (
+                {totalViolations} instance
+                {totalViolations !== 1 ? 's' : ''})
+              </Badge>
+            )}
+            {/* Only a clean sweep counts as passing. Saying "Passed" next to results
+                axe could not reach a verdict on would overstate what was checked. */}
+            {violations.length === 0 && incomplete.length === 0 && lastScanTime && (
+              <span className={accessibilityCheckerStyles.passedIndicator}>
+                <Icon name="Circle" weight="fill" size={'sm'} />
+                Passed
+              </span>
+            )}
+            {incomplete.length > 0 && (
+              <Badge tone="caution">{totalIncomplete} unchecked</Badge>
+            )}
+          </span>
         </button>
 
         <Tooltip label="Re-run accessibility check">
