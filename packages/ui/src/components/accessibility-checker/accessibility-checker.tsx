@@ -265,6 +265,7 @@ export function AccessibilityChecker({
         <Tooltip label="Re-run accessibility check">
           <IconButton
             icon="ArrowsClockwise"
+            spin={isScanning}
             onClick={() => void runAccessibilityCheck()}
             title="Re-run accessibility check"
             nativeTooltip={false}

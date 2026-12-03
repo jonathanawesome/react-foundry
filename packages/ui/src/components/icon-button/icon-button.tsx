@@ -6,6 +6,8 @@ export interface IconButtonProps {
   icon: IconName
   /** Turns the icon, for a caret that points where a disclosure will go. */
   rotate?: IconProps['rotate']
+  /** Spins the icon, for a button whose action is still running. */
+  spin?: IconProps['spin']
   /** `md` is the toolbar's 24px; `sm` is 20px around a 12px icon, for a control in a line of text. */
   size?: 'sm' | 'md'
   onClick: () => void
@@ -45,6 +47,7 @@ export interface IconButtonProps {
 export function IconButton({
   icon,
   rotate,
+  spin,
   size = 'md',
   onClick,
   title,
@@ -76,7 +79,7 @@ export function IconButton({
       aria-expanded={expanded}
       data-active={active}
     >
-      <Icon name={icon} size={size} rotate={rotate} />
+      <Icon name={icon} size={size} rotate={rotate} spin={spin} />
     </button>
   )
 }
