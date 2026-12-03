@@ -441,6 +441,34 @@ export interface PreviewChangeResult {
 }
 
 /**
+ * Collapses a burst of calls for the same key into one, made once the key has been
+ * quiet for `delayMs`. Keys wait independently: a call for one never cancels a call
+ * still pending for another.
+ *
+ * That independence is the point. Editors fire several events per save, which is the
+ * burst to collapse, but a format-on-save across files, a branch switch, or a preview
+ * saved with its notes puts different files inside the same window, and a single
+ * shared timer would report only the last of them.
+ */
+export function debounceByKey(
+  fn: (key: string) => void,
+  delayMs: number
+): (key: string) => void {
+  const timers = new Map<string, ReturnType<typeof setTimeout>>()
+
+  return (key) => {
+    clearTimeout(timers.get(key))
+    timers.set(
+      key,
+      setTimeout(() => {
+        timers.delete(key)
+        fn(key)
+      }, delayMs)
+    )
+  }
+}
+
+/**
  * Re-reads a changed preview file and decides what the browser should do about it.
  *
  * Split out from the watcher so it can be exercised directly: the watcher is
@@ -641,7 +669,7 @@ export function createVirtualModulePlugin(
       //
       // Only preview files: a component one imports is Vite's to handle now, and
       // widening this would put every component edit back on the reload path.
-      let debounce: ReturnType<typeof setTimeout> | null = null
+      const schedule = debounceByKey(handle, 50)
 
       watch(watchDir, { recursive: true }, (_event, filename) => {
         if (!filename) return
@@ -658,8 +686,7 @@ export function createVirtualModulePlugin(
         if (changed !== name && !fileMeta.has(file.split('\\').join('/'))) return
 
         // Editors fire several events per save.
-        if (debounce) clearTimeout(debounce)
-        debounce = setTimeout(() => handle(file), 50)
+        schedule(file)
       })
 
       console.log(pc.dim(`  Watching ${watchDir} for preview changes`))

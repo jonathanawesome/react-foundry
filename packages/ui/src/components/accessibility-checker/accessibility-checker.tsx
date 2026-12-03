@@ -27,6 +27,9 @@ interface AccessibilityCheckerProps {
 /** Long enough for a preview to settle after a navigation or a control change. */
 const SCAN_DEBOUNCE_MS = 500
 
+/** How long a stale result takes to fade. Matches the opacity transition in the stylesheet. */
+const RESULT_FADE_MS = 200
+
 interface RuleGroupProps {
   rule: Violation
   targetRef: React.RefObject<HTMLDivElement | null>
@@ -140,6 +143,9 @@ export function AccessibilityChecker({
   const [isExpanded, setIsExpanded] = useState(true)
   const [isScanning, setIsScanning] = useState(false)
   const [lastScanTime, setLastScanTime] = useState<Date | null>(null)
+  /** The canvas changed under the results, which are fading out before they are dropped. */
+  const [isStale, setIsStale] = useState(false)
+  const staleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   // Contrast is measured from rendered colors, so a theme flip invalidates the last scan.
   // Keyed on the resolved mode rather than the toolbar button, so following the system
@@ -169,6 +175,10 @@ export function AccessibilityChecker({
       const { default: axe } = await import('axe-core')
       const results = await axe.run(targetRef.current)
 
+      // These describe the current canvas, so a fade-out still pending from the last
+      // canvas change must not go on to clear them.
+      clearTimeout(staleTimer.current)
+      setIsStale(false)
       setViolations(results.violations as Violation[])
       // Defaulted because a stubbed axe in tests need not supply every bucket.
       setIncomplete((results.incomplete ?? []) as Violation[])
@@ -186,12 +196,22 @@ export function AccessibilityChecker({
   }, [targetRef, isEnabled])
 
   // Results describe one canvas. Once that changes, a leftover count in the header would
-  // be describing a preview that is no longer on screen, so drop them.
+  // be describing a preview that is no longer on screen, so drop them. They fade first
+  // and unmount once the fade is over, so the header does not blink empty. The pin goes
+  // at once: it outlines an element that may already be gone.
   useEffect(() => {
-    setViolations([])
-    setIncomplete([])
-    setLastScanTime(null)
     onPinRef.current?.(null)
+    setIsStale(true)
+
+    const timeout = setTimeout(() => {
+      setViolations([])
+      setIncomplete([])
+      setLastScanTime(null)
+      setIsStale(false)
+    }, RESULT_FADE_MS)
+    staleTimer.current = timeout
+
+    return () => clearTimeout(timeout)
   }, [scanKey, isEnabled])
 
   // Collapsed means the results are off screen, so scanning then is work nobody can see;
@@ -241,6 +261,7 @@ export function AccessibilityChecker({
           <span
             className={accessibilityCheckerStyles.headerStatus}
             data-scanning={isScanning}
+            data-stale={isStale}
             aria-busy={isScanning}
           >
             {violations.length > 0 && (
@@ -279,7 +300,14 @@ export function AccessibilityChecker({
           `inert` keeps the clipped controls out of the tab order and off screen readers,
           which `overflow: hidden` alone does not do. */}
       {isEnabled && (
-        <Scrollable className={accessibilityCheckerStyles.content} inert={!isExpanded}>
+        <Scrollable
+          className={
+            isStale
+              ? `${accessibilityCheckerStyles.content} ${accessibilityCheckerStyles.contentStale}`
+              : accessibilityCheckerStyles.content
+          }
+          inert={!isExpanded || isStale}
+        >
           {canvasScrolls && lastScanTime && (
             <p className={accessibilityCheckerStyles.scopeNote}>
               Contrast was only measured for the part of the canvas on screen. Scroll the

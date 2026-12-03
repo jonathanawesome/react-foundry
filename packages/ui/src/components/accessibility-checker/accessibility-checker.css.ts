@@ -1,5 +1,7 @@
 import { globalStyle, keyframes, style, themeContract } from '@react-foundry/style'
 
+const { px } = themeContract
+
 const PANEL_HEIGHT = '40vh'
 
 /**
@@ -19,7 +21,7 @@ const headerStatus = style({
   marginLeft: 'auto',
   display: 'flex',
   alignItems: 'center',
-  gap: '8px',
+  gap: px[8],
 
   // Dims while a scan is in flight, since what it shows is about to be replaced. A
   // scan shorter than the transition barely gets the dim started before it reverses,
@@ -29,6 +31,11 @@ const headerStatus = style({
   selectors: {
     '&[data-scanning="true"]': {
       opacity: 0.4,
+    },
+    // The canvas changed, so the result is on its way out. Listed after the scanning
+    // dim so it wins if both are set.
+    '&[data-stale="true"]': {
+      opacity: 0,
     },
   },
 })
@@ -77,7 +84,7 @@ export const accessibilityCheckerStyles = {
       '&[data-open="true"]': {
         height: HEADER_HEIGHT,
         borderTopWidth: '1px',
-        boxShadow: '0 -2px 10px rgba(0, 0, 0, 0.1)',
+        boxShadow: themeContract.shadows.tight,
       },
       '&[data-open="true"][data-expanded="true"]': {
         height: PANEL_HEIGHT,
@@ -96,7 +103,7 @@ export const accessibilityCheckerStyles = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: '0 16px',
+    padding: `0 ${px[16]}`,
     borderBottom: `1px solid ${themeContract.colors.border}`,
     backgroundColor: themeContract.colors.panel,
   }),
@@ -104,13 +111,13 @@ export const accessibilityCheckerStyles = {
   toggleButton: style({
     display: 'flex',
     alignItems: 'center',
-    gap: '8px',
+    gap: px[8],
     background: 'none',
     border: 'none',
     cursor: 'pointer',
-    padding: '4px',
+    padding: px[4],
     color: themeContract.colors.textStrong,
-    fontSize: '14px',
+    fontSize: px[14],
     fontWeight: 500,
     ':hover': {
       opacity: 0.8,
@@ -122,7 +129,7 @@ export const accessibilityCheckerStyles = {
   }),
 
   themeLabel: style({
-    fontSize: '12px',
+    fontSize: px[12],
     fontWeight: 400,
     color: themeContract.colors.textMuted,
   }),
@@ -132,29 +139,10 @@ export const accessibilityCheckerStyles = {
   passedIndicator: style({
     display: 'flex',
     alignItems: 'center',
-    gap: '4px',
+    gap: px[4],
     color: themeContract.colors.statusSuccess,
-    fontSize: '12px',
+    fontSize: px[12],
     fontWeight: 500,
-  }),
-
-  rescanButton: style({
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    background: 'none',
-    border: `1px solid ${themeContract.colors.border}`,
-    borderRadius: '4px',
-    cursor: 'pointer',
-    padding: '4px 8px',
-    color: themeContract.colors.textStrong,
-    ':hover': {
-      backgroundColor: themeContract.colors.stateHover,
-    },
-    ':disabled': {
-      opacity: 0.5,
-      cursor: 'not-allowed',
-    },
   }),
 
   // Rendered by the Scrollable component, which supplies overflow + scrollbar styling.
@@ -163,60 +151,66 @@ export const accessibilityCheckerStyles = {
   content: style({
     flex: 1,
     minHeight: 0,
-    padding: '16px',
+    padding: px[16],
+    transition: `opacity 0.2s ${themeContract.motion.authentic}`,
+  }),
+
+  // Fades the result list out with the header status when the canvas changes.
+  contentStale: style({
+    opacity: 0,
   }),
 
   noViolations: style({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: '8px',
-    padding: '32px',
+    gap: px[8],
+    padding: px[32],
     color: themeContract.colors.statusSuccess,
-    fontSize: '14px',
+    fontSize: px[14],
   }),
 
   scopeNote: style({
-    margin: '0 0 16px',
-    padding: '8px 12px',
-    borderRadius: '4px',
+    margin: `0 0 ${px[16]}`,
+    padding: `${px[8]} ${px[12]}`,
+    borderRadius: themeContract.radii.medium,
     border: `1px solid ${themeContract.colors.border}`,
-    fontSize: '12px',
+    fontSize: px[12],
     lineHeight: 1.5,
     color: themeContract.colors.textMuted,
   }),
 
   // Separates the "could not be checked" group from the violations above it.
   section: style({
-    marginTop: '24px',
-    paddingTop: '16px',
+    marginTop: px[24],
+    paddingTop: px[16],
     borderTop: `1px solid ${themeContract.colors.border}`,
   }),
 
   sectionHeading: style({
-    margin: '0 0 4px',
-    fontSize: '13px',
+    margin: `0 0 ${px[4]}`,
+    fontSize: px[14],
     fontWeight: 600,
     color: themeContract.colors.textStrong,
   }),
 
   sectionNote: style({
-    margin: '0 0 12px',
-    fontSize: '12px',
+    margin: `0 0 ${px[12]}`,
+    fontSize: px[12],
     lineHeight: 1.5,
     color: themeContract.colors.textMuted,
   }),
 
   violation: style({
-    marginBottom: '12px',
+    marginBottom: px[12],
     border: `1px solid ${themeContract.colors.border}`,
-    borderRadius: '6px',
+    borderRadius: themeContract.radii.large,
     overflow: 'hidden',
   }),
 
   violationSummary: style({
     cursor: 'pointer',
-    padding: '12px',
+    padding: px[12],
     backgroundColor: themeContract.colors.panel,
     ':hover': {
       backgroundColor: themeContract.colors.stateHover,
@@ -229,28 +223,28 @@ export const accessibilityCheckerStyles = {
   violationHeader: style({
     display: 'flex',
     alignItems: 'center',
-    gap: '8px',
+    gap: px[8],
   }),
 
   violationTitle: style({
     flex: 1,
     fontWeight: 500,
-    fontSize: '14px',
+    fontSize: px[14],
   }),
 
   nodeCount: style({
-    fontSize: '12px',
+    fontSize: px[12],
     color: themeContract.colors.textBody,
   }),
 
   violationDetails: style({
-    padding: '16px',
+    padding: px[16],
     backgroundColor: themeContract.colors.panel,
   }),
 
   description: style({
-    marginBottom: '16px',
-    fontSize: '13px',
+    marginBottom: px[16],
+    fontSize: px[12],
     color: themeContract.colors.textBody,
     lineHeight: 1.5,
   }),
@@ -258,24 +252,24 @@ export const accessibilityCheckerStyles = {
   nodes: style({
     display: 'flex',
     flexDirection: 'column',
-    gap: '12px',
-    marginBottom: '16px',
+    gap: px[12],
+    marginBottom: px[16],
   }),
 
   node: style({
-    padding: '12px',
+    padding: px[12],
     backgroundColor: themeContract.colors.panel,
-    borderRadius: '4px',
+    borderRadius: themeContract.radii.medium,
     border: `1px solid ${themeContract.colors.border}`,
   }),
 
   nodeSelector: style({
     display: 'flex',
     alignItems: 'center',
-    gap: '8px',
-    marginBottom: '8px',
-    fontSize: '12px',
-    fontFamily: 'monospace',
+    gap: px[8],
+    marginBottom: px[8],
+    fontSize: px[12],
+    fontFamily: themeContract.fonts.mono,
     color: themeContract.colors.textStrong,
   }),
 
@@ -292,7 +286,7 @@ export const accessibilityCheckerStyles = {
   }),
 
   nodeMessage: style({
-    fontSize: '13px',
+    fontSize: px[12],
     color: themeContract.colors.textBody,
     lineHeight: 1.4,
   }),
@@ -300,7 +294,7 @@ export const accessibilityCheckerStyles = {
   helpLink: style({
     display: 'inline-flex',
     alignItems: 'center',
-    fontSize: '13px',
+    fontSize: px[12],
     color: themeContract.colors.accent,
     textDecoration: 'none',
     ':hover': {

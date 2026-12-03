@@ -8,6 +8,9 @@ type IconVariants = NonNullable<RecipeVariants<typeof iconClass>>
 
 export type IconName = keyof typeof IconMap
 
+/** Every icon foundry ships, in map order. Lets a listing follow the map without copying it. */
+export const iconNames = Object.keys(IconMap) as IconName[]
+
 export type IconProps = Omit<PhosphorIconProps, 'ref' | 'size' | 'color'> & {
   name: IconName
   rotate?: IconVariants['rotate']

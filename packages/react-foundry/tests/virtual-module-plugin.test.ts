@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   appendRenderRegistrations,
   applyPreviewChange,
+  debounceByKey,
   classifyChange,
   createVirtualModulePlugin,
   docsMiddleware,
@@ -623,6 +624,57 @@ describe('applyPreviewChange', () => {
 
     write('() => null')
     expect(applyPreviewChange(server, file, meta)?.change).toBe('preview added')
+  })
+})
+
+describe('debounceByKey', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  // What an editor does on one save.
+  it('collapses a burst for one key into a single call', () => {
+    const fn = vi.fn()
+    const schedule = debounceByKey(fn, 50)
+
+    schedule('a')
+    vi.advanceTimersByTime(30)
+    schedule('a')
+    vi.advanceTimersByTime(30)
+    expect(fn).not.toHaveBeenCalled()
+
+    vi.advanceTimersByTime(20)
+    expect(fn).toHaveBeenCalledTimes(1)
+    expect(fn).toHaveBeenCalledWith('a')
+  })
+
+  // The bug a single shared timer had: the second file's event cancelled the first's.
+  it('keeps a pending call for one key when another key comes in', () => {
+    const fn = vi.fn()
+    const schedule = debounceByKey(fn, 50)
+
+    schedule('a')
+    vi.advanceTimersByTime(10)
+    schedule('b')
+    vi.advanceTimersByTime(50)
+
+    expect(fn.mock.calls).toEqual([['a'], ['b']])
+  })
+
+  it('fires again for a key once its earlier call has gone out', () => {
+    const fn = vi.fn()
+    const schedule = debounceByKey(fn, 50)
+
+    schedule('a')
+    vi.advanceTimersByTime(50)
+    schedule('a')
+    vi.advanceTimersByTime(50)
+
+    expect(fn).toHaveBeenCalledTimes(2)
   })
 })
 

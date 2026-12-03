@@ -289,4 +289,36 @@ describe('scan triggers', () => {
 
     expect(screen.getByText(/1 issue/)).toBeInTheDocument()
   })
+
+  // The old result describes a canvas that is gone, but vanishing in one frame reads
+  // as a glitch, so it is marked stale to fade and only then removed.
+  it('fades the old result out before dropping it when the canvas changes', async () => {
+    const { rerender } = render(<Checker scanKey="a" />)
+    const count = await screen.findByText(/1 issue/, {}, { timeout: 3000 })
+    // The next scan never lands, so nothing but the clear can remove the count.
+    run.mockReturnValue(new Promise(() => {}))
+
+    rerender(<Checker scanKey="b" />)
+
+    expect(count).toBeInTheDocument()
+    expect(count.closest('[data-stale]')).toHaveAttribute('data-stale', 'true')
+    await waitFor(() => expect(screen.queryByText(/1 issue/)).not.toBeInTheDocument())
+  })
+
+  it('keeps a result that lands while the old one is still fading', async () => {
+    const { rerender } = render(<Checker scanKey="a" />)
+    await scanned(1)
+
+    rerender(<Checker scanKey="b" />)
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Re-run accessibility check' })
+    )
+    await scanned(2)
+    // Past the fade, which would have cleared it, and short of the debounced scan,
+    // which would have put it back.
+    await new Promise((resolve) => setTimeout(resolve, 300))
+
+    const count = screen.getByText(/1 issue/)
+    expect(count.closest('[data-stale]')).toHaveAttribute('data-stale', 'false')
+  })
 })
