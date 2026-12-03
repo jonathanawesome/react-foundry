@@ -213,6 +213,65 @@ describe('Shelf', () => {
     expect(shelf).toHaveAttribute('data-open', 'false')
   })
 
+  describe('docs link', () => {
+    const notes = async () => '# Button'
+
+    it('links a group with notes to its landing screen', async () => {
+      const tree: NavNode[] = [
+        {
+          ...node('Forms', {
+            children: [{ ...node('Forms/Button'), notes }],
+          }),
+        },
+      ]
+      useUIStore.setState({ expandedNodes: ['Forms'] })
+
+      await renderWithRouter(<Shelf nav={tree} />)
+
+      expect(screen.getByRole('link', { name: 'Docs for Button' })).toHaveAttribute(
+        'href',
+        '/Forms/Button'
+      )
+    })
+
+    it('offers no link for a group without notes', async () => {
+      await renderWithRouter(<Shelf nav={[node('Forms')]} />)
+
+      expect(screen.queryByRole('link', { name: /Docs for/ })).not.toBeInTheDocument()
+    })
+
+    // The header still only folds the group. The link is a separate control beside it.
+    it('leaves the header toggling the group, not navigating', async () => {
+      const tree: NavNode[] = [
+        { ...node('Forms', { leaves: [leaf('Forms/Primary')] }), notes },
+      ]
+
+      const { router } = await renderWithRouter(<Shelf nav={tree} />)
+      await userEvent.click(screen.getByRole('button', { name: /Forms/ }))
+
+      expect(screen.getByRole('link', { name: 'Primary' })).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/')
+    })
+
+    it('marks the link while its landing screen is open', async () => {
+      const tree: NavNode[] = [
+        { ...node('Forms'), notes },
+        { ...node('Surfaces'), notes },
+      ]
+
+      await renderWithRouter(<Shelf nav={tree} />, '/Forms')
+
+      expect(screen.getByRole('link', { name: 'Docs for Forms' })).toHaveAttribute(
+        'data-active',
+        'true'
+      )
+      expect(screen.getByRole('link', { name: 'Docs for Surfaces' })).toHaveAttribute(
+        'data-active',
+        'false'
+      )
+    })
+  })
+
   describe('collapse others', () => {
     const tree = [
       node('Forms', { leaves: [leaf('Forms/Primary')] }),

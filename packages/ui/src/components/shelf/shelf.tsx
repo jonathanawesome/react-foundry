@@ -148,15 +148,34 @@ const NavTree = ({ nodes, activeLeafId, isExpanded, toggle, depth }: NavTreeProp
 
       return (
         <li key={node.path} className={shelfStyles.node}>
-          <button
-            type="button"
-            className={shelfStyles.nodeHeader}
-            onClick={() => toggle(node.path)}
-            data-expanded={expanded}
-          >
-            <Icon name="CaretRight" rotate={expanded ? '90' : undefined} size="sm" />
-            {node.label}
-          </button>
+          <div className={shelfStyles.nodeRow}>
+            <button
+              type="button"
+              className={shelfStyles.nodeHeader}
+              onClick={() => toggle(node.path)}
+              data-expanded={expanded}
+            >
+              <Icon name="CaretRight" rotate={expanded ? '90' : undefined} size="sm" />
+              {node.label}
+            </button>
+
+            {/* Beside the header rather than part of it: the header folds the group,
+                and a link nested in a button is neither valid nor reachable. A group's
+                path is its landing screen, which is where the notes are shown. */}
+            {node.notes && (
+              <Tooltip label="Docs">
+                <Link
+                  to="/$"
+                  params={{ _splat: node.path }}
+                  className={shelfStyles.notesLink}
+                  aria-label={`Docs for ${node.label}`}
+                  data-active={activeLeafId === node.path}
+                >
+                  <Icon name="FileText" size="sm" />
+                </Link>
+              </Tooltip>
+            )}
+          </div>
 
           {expanded && (
             <>

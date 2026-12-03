@@ -1,6 +1,7 @@
 import { style, themeContract } from '@react-foundry/style'
 
 import { SHELF_WIDTH } from '../../constants'
+import { iconColor } from '../icon/icon.css'
 
 export const shelfStyles = {
   overlay: style({
@@ -82,7 +83,18 @@ export const shelfStyles = {
     marginBottom: themeContract.px[2],
   }),
 
+  // The header and, for a group with notes, the link to them. Top-aligned because a
+  // label can wrap, and the link belongs beside its first line.
+  nodeRow: style({
+    display: 'flex',
+    alignItems: 'flex-start',
+  }),
+
   nodeHeader: style({
+    // Fills the row beside the notes link. `minWidth: 0` lets a long label wrap
+    // instead of pushing the link out of the shelf.
+    flex: 1,
+    minWidth: 0,
     display: 'flex',
     alignItems: 'center',
     gap: themeContract.px[6],
@@ -91,7 +103,6 @@ export const shelfStyles = {
     // grid and only the fill grows.
     padding: `0 ${themeContract.px[6]}`,
     margin: `0 calc(-1 * ${themeContract.px[6]})`,
-    width: `calc(100% + 2 * ${themeContract.px[6]})`,
     borderRadius: themeContract.radii.small,
     // Labels wrap, so the row grows past this floor rather than overflowing it.
     minHeight: themeContract.px[24],
@@ -113,6 +124,36 @@ export const shelfStyles = {
     selectors: {
       '&[data-expanded="true"]': {
         color: themeContract.colors.textStrong,
+      },
+    },
+  }),
+
+  // A 20px square around a 12px icon, the size of a small icon button, centered on
+  // the header's 24px first line.
+  notesLink: style({
+    flexShrink: 0,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: themeContract.px[20],
+    height: themeContract.px[20],
+    marginTop: themeContract.px[2],
+    // The header's fill overhangs the row by its negative margin. This clears that
+    // overhang and leaves a sliver between the two hover fills.
+    marginLeft: themeContract.px[8],
+    borderRadius: themeContract.radii.small,
+    transition: `background 0.15s ${themeContract.motion.authentic}`,
+
+    ':hover': {
+      background: themeContract.colors.stateHover,
+      vars: { [iconColor]: themeContract.colors.textStrong },
+    },
+
+    selectors: {
+      // On this group's landing screen, the same way a leaf link marks its preview.
+      '&[data-active="true"]': {
+        background: themeContract.colors.border,
+        vars: { [iconColor]: themeContract.colors.textStrong },
       },
     },
   }),
