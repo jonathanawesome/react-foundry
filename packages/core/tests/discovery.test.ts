@@ -318,6 +318,52 @@ describe('createDiscovery', () => {
     expect(reverse[0].leaves.map((l) => l.id)).toEqual(expected)
   })
 
+  describe('notes', () => {
+    const withNotes = (nav: string, text: string): PreviewFile => ({
+      ...previewFile(nav, { Primary: preview() }),
+      notes: async () => text,
+    })
+
+    it("hangs a file's notes on the group the file lands in", async () => {
+      const nav = createDiscovery({
+        '/p/button.preview.tsx': withNotes('Forms/Button', '# Button'),
+      })()
+
+      expect(await findNode(nav, 'Forms/Button')?.notes?.()).toBe('# Button')
+    })
+
+    // Notes describe the component, so they stay on its group rather than
+    // spreading to the groups above it.
+    it('leaves a group without a notes file, and its ancestors, with none', () => {
+      const nav = createDiscovery({
+        '/p/button.preview.tsx': withNotes('Forms/Button', '# Button'),
+        '/p/card.preview.tsx': previewFile('Surfaces/Card', { Primary: preview() }),
+      })()
+
+      expect(findNode(nav, 'Forms')?.notes).toBeUndefined()
+      expect(findNode(nav, 'Surfaces/Card')?.notes).toBeUndefined()
+    })
+
+    it('keeps the first notes and warns when two files share a nav path', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+      const nav = createDiscovery({
+        '/p/a.preview.tsx': {
+          ...previewFile('Forms/Button', { Primary: preview() }),
+          notes: async () => 'first',
+        },
+        '/p/b.preview.tsx': {
+          ...previewFile('Forms/Button', { Ghost: preview() }),
+          notes: async () => 'second',
+        },
+      })()
+
+      expect(await findNode(nav, 'Forms/Button')?.notes?.()).toBe('first')
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(warn.mock.calls[0][0]).toContain('/p/b.preview.tsx')
+    })
+  })
+
   describe('memoization', () => {
     const files = { '/p/x.preview.tsx': previewFile('Forms', { Primary: preview() }) }
     const nav: NavItem[] = [{ label: 'Forms' }]

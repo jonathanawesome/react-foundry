@@ -20,10 +20,12 @@ import {
   isSourceFile,
   isStructuralChange,
   type ModuleEntry,
+  notesPathFor,
   type ParsedPreview,
   type PreviewMeta,
   parseNavPath,
   parsePreviewExports,
+  previewPathForNotes,
   resolvePreviewsGlob,
 } from '../src/vite/virtual-module-plugin'
 
@@ -1202,5 +1204,163 @@ describe('the hot update hook', () => {
     )
 
     expect(sent).toEqual([])
+  })
+})
+
+describe('notes', () => {
+  describe('notesPathFor', () => {
+    it('names the markdown file beside a preview', () => {
+      expect(notesPathFor('/p/src/button.preview.tsx')).toBe('/p/src/button.md')
+    })
+
+    it('has no answer for a file that is not a preview', () => {
+      expect(notesPathFor('/p/src/button.tsx')).toBeNull()
+    })
+  })
+
+  describe('previewPathForNotes', () => {
+    it('names the preview a markdown file would sit beside', () => {
+      expect(previewPathForNotes('/p/src/button.md')).toBe('/p/src/button.preview.tsx')
+    })
+
+    it('has no answer for a file that is not markdown', () => {
+      expect(previewPathForNotes('/p/src/button.css')).toBeNull()
+    })
+
+    it('undoes notesPathFor', () => {
+      const preview = '/p/src/button.preview.tsx'
+
+      expect(previewPathForNotes(notesPathFor(preview) ?? '')).toBe(preview)
+    })
+  })
+
+  describe('classifyChange', () => {
+    const meta = (hasNotes?: boolean): PreviewMeta => ({
+      nav: 'Forms',
+      previews: parsed([{ exportName: 'Primary' }]),
+      hasNotes,
+    })
+
+    it('reports notes appearing', () => {
+      expect(classifyChange(meta(false), meta(true))).toBe('notes added')
+    })
+
+    it('reports notes going away', () => {
+      expect(classifyChange(meta(true), meta(false))).toBe('notes removed')
+    })
+
+    // Either one changes what the shelf and the landing screen show.
+    it('counts both as structural', () => {
+      expect(isStructuralChange(meta(false), meta(true))).toBe(true)
+      expect(isStructuralChange(meta(true), meta(false))).toBe(true)
+    })
+
+    it('reads a missing flag as no notes, not as a change', () => {
+      expect(classifyChange(meta(), meta(false))).toBe('edited')
+    })
+
+    it('leaves notes that are still there alone', () => {
+      expect(classifyChange(meta(true), meta(true))).toBe('edited')
+    })
+  })
+
+  describe('generateModuleSource', () => {
+    const entry = (notes?: string | null): ModuleEntry => ({
+      normalizedPath: '/p/button.preview.tsx',
+      nav: 'Forms/Button',
+      previews: [],
+      notes,
+    })
+
+    // Raw, so the markdown arrives as the text the author wrote, and dynamic, so it
+    // is fetched when its page is opened and not before.
+    it('emits a lazy raw import of the notes file', () => {
+      expect(generateModuleSource([entry('/p/button.md')])).toContain(
+        'notes: () => import("/p/button.md?raw").then((m) => m.default)'
+      )
+    })
+
+    // The key being absent is how discovery knows a group has no page to show.
+    it('emits no notes key for a file without any', () => {
+      expect(generateModuleSource([entry(null)])).not.toContain('notes:')
+      expect(generateModuleSource([entry()])).not.toContain('notes:')
+    })
+  })
+
+  describe('on disk', () => {
+    let dir: string
+
+    beforeEach(() => {
+      dir = mkdtempSync(join(tmpdir(), 'foundry-notes-'))
+    })
+
+    afterEach(() => {
+      rmSync(dir, { recursive: true, force: true })
+    })
+
+    function hook<T>(value: T | { handler: T } | undefined): T {
+      if (!value) throw new Error('hook not defined')
+      return typeof value === 'function' ? value : (value as { handler: T }).handler
+    }
+
+    const previewSource = [
+      "export const nav = 'Forms/Button'",
+      'export const Primary = createPreview(() => null)',
+    ].join('\n')
+
+    const load = async () => {
+      const plugin = createVirtualModulePlugin('*.preview.tsx', dir)
+      return String(
+        await hook(plugin.load).call({} as never, '\0virtual:react-foundry-previews')
+      )
+    }
+
+    it('finds the markdown file beside a preview', async () => {
+      vi.spyOn(console, 'log').mockImplementation(() => {})
+      writeFileSync(resolve(dir, 'button.preview.tsx'), previewSource, 'utf-8')
+      writeFileSync(resolve(dir, 'button.md'), '# Button', 'utf-8')
+
+      expect(await load()).toContain(
+        `notes: () => import(${JSON.stringify(`${resolve(dir, 'button.md')}?raw`)})`
+      )
+    })
+
+    it('ignores a markdown file that belongs to no preview', async () => {
+      vi.spyOn(console, 'log').mockImplementation(() => {})
+      writeFileSync(resolve(dir, 'button.preview.tsx'), previewSource, 'utf-8')
+      writeFileSync(resolve(dir, 'README.md'), '# Read me', 'utf-8')
+
+      expect(await load()).not.toContain('notes:')
+    })
+
+    it('reloads when a notes file appears beside a preview it already knew', () => {
+      const file = resolve(dir, 'button.preview.tsx')
+      writeFileSync(file, previewSource, 'utf-8')
+      const meta = new Map<string, PreviewMeta>([
+        [
+          file,
+          {
+            nav: 'Forms/Button',
+            previews: parsed([{ exportName: 'Primary' }]),
+            hasNotes: false,
+          },
+        ],
+      ])
+      const sent: unknown[] = []
+      const server = {
+        moduleGraph: {
+          getModuleById: () => undefined,
+          getModulesByFile: () => new Set(),
+          invalidateModule: () => {},
+        },
+        ws: { send: (payload: unknown) => sent.push(payload) },
+      } as unknown as ViteDevServer
+
+      writeFileSync(resolve(dir, 'button.md'), '# Button', 'utf-8')
+
+      expect(applyPreviewChange(server, file, meta)?.change).toBe('notes added')
+      expect(sent).toEqual([{ type: 'full-reload' }])
+      expect(meta.get(file)?.hasNotes).toBe(true)
+    })
   })
 })
