@@ -115,6 +115,7 @@ rebuilt by a hot patch:
 | Anything, in a preview file that declares `controls` | Page reloads |
 | A preview's `nav`, its exports, or a label | Page reloads, shelf updates |
 | A preview file added or deleted | Page reloads |
+| A component's markdown file added, edited, or deleted | Page reloads |
 | `nav` or `title` in your config | Page reloads |
 | `theme` in your config | Stylesheet swaps, no reload |
 | `foundry.providers.tsx` | Page reloads |
@@ -450,6 +451,57 @@ naming the file, so a silent miss is visible in the dev server output.
 `(nav, exportName)` pair means one of the two previews disappears, with a console warning;
 the survivor is decided by lexicographic file path. This is a realistic hazard when
 migrating from a tool where two files carried the same title.
+
+### Documenting a component
+
+Put a markdown file beside a preview file, with the same base name, and it becomes that
+component's page:
+
+```
+src/components/
+  button.tsx
+  button.preview.tsx
+  button.md
+```
+
+The page belongs to the nav path the preview file declares, so with
+`export const nav = 'Forms/Button'` it lives at `/Forms/Button`. A group that has a page
+shows a docs icon beside its name in the shelf, which opens it. The page lists the group's
+previews underneath, so it works as the component's front door.
+
+````md
+Triggers an action. A screen should have one `primary` button.
+
+## When to use it
+
+- Submitting a form
+- Confirming a dialog
+
+## Usage
+
+```tsx
+<Button variant="primary">Save</Button>
+```
+````
+
+A few things to know when writing one:
+
+- **The page already has a title.** The group's name is shown as the heading, so start with
+  prose and use `##` for your sections. A file that opens with `# Button` shows the name
+  twice.
+- **It is GitHub-flavored markdown.** Tables, task lists, and strikethrough all work.
+- **HTML is passed through as written**, so `<kbd>` or `<details>` work where markdown has
+  no syntax for them. The file is yours, and it is trusted the way your preview code is.
+- **Code blocks are not syntax highlighted.**
+- **The match is by filename.** `button.md` pairs with `button.preview.tsx` in the same
+  folder. A markdown file with no preview beside it, a `README.md` say, is ignored.
+- **Only a group with a preview file can have a page.** A group that exists purely to hold
+  other groups has no file to sit beside.
+- **One page per nav path.** If two preview files share a nav path and both have a markdown
+  file, the first by file path is shown and the other is skipped with a console warning.
+
+The markdown, and the parser that renders it, load only when a page is opened. Neither is
+in the initial bundle, so documenting every component costs nothing on first load.
 
 ### Controls
 

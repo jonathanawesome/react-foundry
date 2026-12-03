@@ -8,6 +8,7 @@ A lightweight component development environment for React. Write a preview as a 
 - **Your navigation** - Declare the tree in config; array order is display order
 - **One primitive** - A preview is just a React component, hooks and all
 - **Typed nav paths** - Misplaced previews are compile errors, with autocomplete
+- **Docs beside the code** - A markdown file next to a preview file becomes that component's page
 - **Theme Support** - Built-in light/dark/system theme switching
 - **Accessibility** - An axe-core checker that highlights the offending node on the canvas
 - **Style isolation** - Foundry's own CSS stops at the canvas; your component renders as it does in your app
