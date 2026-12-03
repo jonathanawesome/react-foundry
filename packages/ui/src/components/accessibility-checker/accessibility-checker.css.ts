@@ -32,6 +32,11 @@ const headerStatus = style({
     '&[data-scanning="true"]': {
       opacity: 0.4,
     },
+    // The canvas changed, so the result is on its way out. Listed after the scanning
+    // dim so it wins if both are set.
+    '&[data-stale="true"]': {
+      opacity: 0,
+    },
   },
 })
 
@@ -147,6 +152,12 @@ export const accessibilityCheckerStyles = {
     flex: 1,
     minHeight: 0,
     padding: px[16],
+    transition: `opacity 0.2s ${themeContract.motion.authentic}`,
+  }),
+
+  // Fades the result list out with the header status when the canvas changes.
+  contentStale: style({
+    opacity: 0,
   }),
 
   noViolations: style({
