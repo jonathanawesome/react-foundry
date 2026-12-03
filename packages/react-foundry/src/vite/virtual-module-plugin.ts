@@ -47,6 +47,32 @@ export function docsUrl(base: string, normalizedPath: string): string {
   return `${base.replace(/\/$/, '')}${DOCS_ENDPOINT}?file=${encodeURIComponent(normalizedPath)}`
 }
 
+const PREVIEW_SUFFIX = '.preview.tsx'
+const NOTES_SUFFIX = '.md'
+
+/**
+ * Where a preview file's notes would be: the markdown file of the same name beside
+ * it, `button.md` for `button.preview.tsx`. Null for a path that is not a preview.
+ */
+export function notesPathFor(previewPath: string): string | null {
+  return previewPath.endsWith(PREVIEW_SUFFIX)
+    ? `${previewPath.slice(0, -PREVIEW_SUFFIX.length)}${NOTES_SUFFIX}`
+    : null
+}
+
+/** The preview file a markdown file would be the notes of. The inverse of {@link notesPathFor}. */
+export function previewPathForNotes(notesPath: string): string | null {
+  return notesPath.endsWith(NOTES_SUFFIX)
+    ? `${notesPath.slice(0, -NOTES_SUFFIX.length)}${PREVIEW_SUFFIX}`
+    : null
+}
+
+/** True when a preview file has a notes file beside it. */
+function hasNotesFile(previewPath: string): boolean {
+  const notesPath = notesPathFor(previewPath)
+  return notesPath !== null && existsSync(notesPath)
+}
+
 /** True for a source file whose edit could change a component's props. */
 export function isSourceFile(file: string): boolean {
   return /\.[cm]?[jt]sx?$/.test(file) && !file.endsWith('.preview.tsx')
@@ -330,6 +356,8 @@ export function resolvePreviewsGlob(pattern: string, userRoot: string): string {
 export interface PreviewMeta {
   nav: string | null
   previews: ParsedPreview[]
+  /** Whether a notes file sat beside the preview. Absent reads as none. */
+  hasNotes?: boolean
 }
 
 /**
@@ -347,6 +375,12 @@ export function classifyChange(
   if (next === null) return 'preview removed'
   if (!previous) return 'preview added'
   if (next.nav !== previous.nav) return `moved to ${next.nav}`
+
+  // Only the file appearing or going away. What it says is not compared: the notes
+  // are imported as their own module, so an edit to them is Vite's to deliver.
+  if (Boolean(next.hasNotes) !== Boolean(previous.hasNotes)) {
+    return next.hasNotes ? 'notes added' : 'notes removed'
+  }
 
   const structureChanged =
     next.previews.length !== previous.previews.length ||
@@ -428,7 +462,11 @@ export function applyPreviewChange(
   if (existsSync(file)) {
     try {
       const source = readFileSync(file, 'utf-8')
-      next = { nav: parseNavPath(source), previews: parsePreviewExports(source) }
+      next = {
+        nav: parseNavPath(source),
+        previews: parsePreviewExports(source),
+        hasNotes: hasNotesFile(normalizedPath),
+      }
     } catch {
       return null
     }
@@ -609,11 +647,19 @@ export function createVirtualModulePlugin(
         if (!filename) return
 
         const name = filename.toString()
-        if (!name.endsWith('.preview.tsx')) return
+
+        // A notes file reports as a change to the preview it sits beside, since that
+        // is the entry it shows up on. One with no preview beside it resolves to a
+        // file that does not exist and was never seen, which is no change at all.
+        const changed = name.endsWith(PREVIEW_SUFFIX) ? name : previewPathForNotes(name)
+        if (changed === null) return
+
+        const file = resolve(watchDir, changed)
+        if (changed !== name && !fileMeta.has(file.split('\\').join('/'))) return
 
         // Editors fire several events per save.
         if (debounce) clearTimeout(debounce)
-        debounce = setTimeout(() => handle(resolve(watchDir, name)), 50)
+        debounce = setTimeout(() => handle(file), 50)
       })
 
       console.log(pc.dim(`  Watching ${watchDir} for preview changes`))
@@ -656,7 +702,8 @@ export function createVirtualModulePlugin(
 
         const nav = parseNavPath(source)
         const previews = parsePreviewExports(source)
-        fileMeta.set(normalizedPath, { nav, previews })
+        const notes = hasNotesFile(normalizedPath) ? notesPathFor(normalizedPath) : null
+        fileMeta.set(normalizedPath, { nav, previews, hasNotes: notes !== null })
 
         // The static parse only sees `export const X = createPreview(...)`. A
         // file that calls createPreview some other way (aliased, wrapped, or
@@ -669,7 +716,7 @@ export function createVirtualModulePlugin(
           )
         }
 
-        return [{ normalizedPath, nav, previews }]
+        return [{ normalizedPath, nav, previews, notes }]
       })
 
       return generateModuleSource(entries, docsSource)
@@ -681,6 +728,8 @@ export interface ModuleEntry {
   normalizedPath: string
   nav: string | null
   previews: ParsedPreview[]
+  /** Path of the notes file beside the preview, when there is one. */
+  notes?: string | null
 }
 
 /** How the generated module gets a file's docs. See {@link DOCS_ENDPOINT}. */
@@ -719,6 +768,10 @@ export function docsMiddleware(
  * Paths and metadata go through `JSON.stringify` so a path containing a quote
  * produces valid source rather than a broken module.
  *
+ * A file's notes, when it has any, get a loader of their own: the markdown imported
+ * as raw text, so it too is a chunk fetched only when its page is opened. A file
+ * without notes gets no `notes` key at all, which is how discovery tells them apart.
+ *
  * Only the two fields discovery reads are emitted. `controlsSource` is parsed for
  * change detection on the server and would otherwise ship a copy of every control
  * schema to the browser for nothing.
@@ -728,14 +781,18 @@ export function generateModuleSource(
   docsSource: DocsSource = { kind: 'import' }
 ): string {
   const moduleObject = entries
-    .map(({ normalizedPath, nav, previews }) => {
+    .map(({ normalizedPath, nav, previews, notes }) => {
       const leaves = previews.map(({ exportName, label }) => ({ exportName, label }))
       const docs =
         docsSource.kind === 'fetch'
           ? `fetch(${JSON.stringify(docsUrl(docsSource.base, normalizedPath))}).then((r) => r.json())`
           : `import(${JSON.stringify(docsModuleId(normalizedPath))}).then((m) => m.default)`
 
-      return `  ${JSON.stringify(normalizedPath)}: { nav: ${JSON.stringify(nav)}, previews: ${JSON.stringify(leaves)}, load: () => import(${JSON.stringify(normalizedPath)}), docs: () => ${docs} },`
+      const notesLoader = notes
+        ? `, notes: () => import(${JSON.stringify(`${notes}?raw`)}).then((m) => m.default)`
+        : ''
+
+      return `  ${JSON.stringify(normalizedPath)}: { nav: ${JSON.stringify(nav)}, previews: ${JSON.stringify(leaves)}, load: () => import(${JSON.stringify(normalizedPath)}), docs: () => ${docs}${notesLoader} },`
     })
     .join('\n')
 

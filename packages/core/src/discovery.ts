@@ -164,6 +164,18 @@ export function createDiscovery(
 
       const node = ensureNode(navPath, index, roots)
 
+      // Notes belong to the group, not to a preview, so the file's are hung on the
+      // node it lands in. Two files can share a nav path, and a group has one page.
+      if (file.notes) {
+        if (node.notes) {
+          warn(
+            `"${navPath}" already has notes from another file, so the ones beside ${filePath} were skipped. A nav path shows one markdown file.`
+          )
+        } else {
+          node.notes = file.notes
+        }
+      }
+
       for (const leaf of collectLeaves(navPath, file)) {
         if (seenLeafIds.has(leaf.id)) {
           warn(

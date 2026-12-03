@@ -848,6 +848,12 @@ export interface NavNode {
   path: string
   children: NavNode[]
   leaves: PreviewLeaf[]
+  /**
+   * Lazily fetches the group's written notes as markdown source, when a preview file
+   * placed here has a markdown file beside it. Undefined for a group with none, which
+   * is every group that only exists to hold other groups.
+   */
+  notes?: () => Promise<string>
 }
 
 /**
@@ -869,4 +875,10 @@ export interface PreviewFile {
    * separate from `load`, so reading prop types never delays rendering a preview.
    */
   docs?: () => Promise<Record<string, ControlDocs>>
+  /**
+   * Lazily fetches the markdown file beside this one (`button.md` for
+   * `button.preview.tsx`), as source text. Absent when there is no such file. Named
+   * `notes` because `docs` already means the prop docs above.
+   */
+  notes?: () => Promise<string>
 }

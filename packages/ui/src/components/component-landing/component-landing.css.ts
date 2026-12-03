@@ -1,6 +1,14 @@
 import { style, themeContract } from '@react-foundry/style'
 
 export const componentLandingStyles = {
+  // Fills what is left of the preview column and scrolls inside it. `minHeight: 0`
+  // is what lets it be shorter than its content; a flex item otherwise refuses to
+  // shrink below it, and the page would run off the bottom of the window unreachable.
+  scroller: style({
+    flex: 1,
+    minHeight: 0,
+  }),
+
   container: style({
     padding: themeContract.px[32],
     maxWidth: '800px',
@@ -22,6 +30,12 @@ export const componentLandingStyles = {
   emptyState: style({
     color: themeContract.colors.textMuted,
     fontStyle: 'italic',
+  }),
+
+  // The notes come first and the lists of what sits under the group follow, so the
+  // gap below matches the one between those lists.
+  notes: style({
+    marginBottom: themeContract.px[40],
   }),
 
   section: style({

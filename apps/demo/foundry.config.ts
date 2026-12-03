@@ -15,6 +15,7 @@ export default defineConfig({
         { label: 'Control Field' },
         { label: 'Icon' },
         { label: 'Icon Button' },
+        { label: 'Markdown' },
         { label: 'Providers' },
         { label: 'Render True' },
         { label: 'Scrollable' },
