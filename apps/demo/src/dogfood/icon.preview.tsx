@@ -1,18 +1,7 @@
-import { Icon, type IconName } from '@react-foundry/ui'
+import { Icon, iconNames } from '@react-foundry/ui'
 import { createPreview, type NavPath } from 'react-foundry'
 
 export const nav: NavPath = 'Dogfood/Icon'
-
-const names: IconName[] = [
-  'CaretRight',
-  'Circle',
-  'Notebook',
-  'Moon',
-  'PushPin',
-  'Sliders',
-  'Sun',
-  'Wheelchair',
-]
 
 export const AllIcons = createPreview({
   label: 'Every Icon',
@@ -25,7 +14,7 @@ export const AllIcons = createPreview({
         maxWidth: 480,
       }}
     >
-      {names.map((name) => (
+      {iconNames.map((name) => (
         <div
           key={name}
           style={{

@@ -20,7 +20,7 @@ export {
 export { ComponentLanding } from './components/component-landing/component-landing'
 export { ControlField } from './components/control-field/control-field'
 // Components
-export { Icon, type IconName, type IconProps } from './components/icon/icon'
+export { Icon, iconNames, type IconName, type IconProps } from './components/icon/icon'
 export { IconButton, type IconButtonProps } from './components/icon-button/icon-button'
 export { Layout } from './components/layout/layout'
 export { ListField, type ListRowValue } from './components/list-field/list-field'
