@@ -694,6 +694,42 @@ Two things the panel reports rather than hides:
   that was active at scan time, so the mode is labeled in the header, and it covers only the
   part of an overflowing canvas that was on screen. Scroll the rest into view and re-run.
 
+## Linking to part of a preview
+
+A link can point at the part of a preview that matters. Add a `_highlight` search param holding
+a CSS selector, and every element it matches is outlined on arrival, in the same style as the
+accessibility panel's crosshair, with the first match scrolled to center:
+
+```
+/Floating/Menu/Rows?_highlight=[role="menuitem"]
+```
+
+Build the value with `encodeURIComponent` when the link is written in code. An id selector
+needs it: an unencoded `#` starts the URL's fragment and the selector never arrives.
+
+```tsx
+const selector = encodeURIComponent('[role="menuitem"]')
+
+<a href={`${import.meta.env.BASE_URL}Floating/Menu/Rows?_highlight=${selector}`}>In use</a>
+```
+
+The selector is matched against the whole document, not only the canvas, so a menu, popover or
+tooltip that portals to `document.body` is found. Foundry's own chrome is never matched.
+Content that mounts late is waited for, for up to two seconds. A selector that is invalid or
+matches nothing is ignored.
+
+The outline is a one-time pointer and lasts only as long as the param does. It clears, and the
+param leaves the URL, on <kbd>Escape</kbd>, on a control change, on pinning a node from the
+accessibility panel, and on navigating to another preview.
+
+Two limits:
+
+- The outline is the element's box. It cannot mark one edge or one layer of a shadow.
+- It shows where to look and forces no state. A hover or pressed style still needs a hover or
+  a press.
+
+`_highlight` is reserved: a control with that name would never receive its value from the URL.
+
 ## Providers
 
 Your components often rely on app-wide React context: a design-system theme provider, a
