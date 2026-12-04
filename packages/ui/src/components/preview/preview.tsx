@@ -11,6 +11,7 @@ import {
   type RefObject,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -21,6 +22,7 @@ import { useUIStore } from '../../state'
 import { AccessibilityChecker } from '../accessibility-checker/accessibility-checker'
 import { HighlightOverlay } from '../highlight-overlay/highlight-overlay'
 import { previewStyles } from './preview.css'
+import { HIGHLIGHT_PARAM, useUrlHighlight } from './use-url-highlight'
 
 /** Used when the consumer has no `foundry.providers.tsx`: render the preview as-is. */
 const PassthroughProvider: FoundryProvider = ({ children }) => children
@@ -105,6 +107,16 @@ export function Preview({
     [controls, search]
   )
 
+  // A link can point at part of a preview: `?_highlight=<selector>` outlines every match.
+  // Kept apart from the pin, which belongs to the accessibility panel and outranks it.
+  const linkedTargets = useUrlHighlight(search[HIGHLIGHT_PARAM], previewPaneRef, preview)
+  const firstLinkedTarget = linkedTargets[0]
+  useEffect(() => {
+    if (firstLinkedTarget && previewPaneRef.current) {
+      centerInPane(firstLinkedTarget, previewPaneRef.current)
+    }
+  }, [firstLinkedTarget])
+
   // Capitalised so JSX treats it as a component. Rendering it as an element
   // rather than calling it gives the preview its own fiber, which is what makes
   // hooks inside a preview legal.
@@ -156,6 +168,12 @@ export function Preview({
         pinned={pinnedTarget !== null}
         clipTo={previewPaneRef}
       />
+
+      {/* Keyed by position: the matches are resolved once and never reordered. */}
+      {pinnedTarget === null &&
+        linkedTargets.map((target, index) => (
+          <HighlightOverlay key={index} target={target} pinned clipTo={previewPaneRef} />
+        ))}
     </div>
   )
 }

@@ -1,7 +1,8 @@
 import { createPreview, type FoundryProvider } from '@react-foundry/core'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { Preview } from '../src/components/preview/preview'
@@ -336,6 +337,119 @@ describe('Preview', () => {
 
       expect(screen.getByText('Group landing')).toBeInTheDocument()
       expect(screen.queryByText('Nothing')).not.toBeInTheDocument()
+    })
+  })
+
+  // `?_highlight=<selector>` lets a link point at part of a preview. The overlay marks
+  // itself with `data-foundry-highlight`, and jsdom has no layout, so these count the
+  // overlays rather than measure them.
+  describe('a highlight read off the URL', () => {
+    const overlays = () => document.querySelectorAll('[data-foundry-highlight]')
+    const at = (selector: string) =>
+      `/Floating/Menu?_highlight=${encodeURIComponent(selector)}`
+
+    const Rows = createPreview(() => (
+      <ul>
+        <li role="menuitem">One</li>
+        <li role="menuitem">Two</li>
+        <li role="menuitem">Three</li>
+      </ul>
+    ))
+
+    it('outlines every match in the pinned style', async () => {
+      await renderWithRouter(<Preview preview={Rows} />, at('[role="menuitem"]'))
+
+      expect(overlays()).toHaveLength(3)
+      for (const overlay of overlays()) {
+        expect(overlay).toHaveAttribute('data-pinned', 'true')
+      }
+    })
+
+    it('outlines nothing without the param', async () => {
+      await renderWithRouter(<Preview preview={Rows} />, '/Floating/Menu')
+
+      expect(overlays()).toHaveLength(0)
+    })
+
+    // Menus, popovers and tooltips render into `document.body`, outside the canvas.
+    it('outlines a match that portals out of the canvas', async () => {
+      const Portaled = createPreview(() =>
+        createPortal(<div role="menu">Menu</div>, document.body)
+      )
+
+      await renderWithRouter(<Preview preview={Portaled} />, at('[role="menu"]'))
+
+      expect(overlays()).toHaveLength(1)
+    })
+
+    it('waits for a match that mounts late', async () => {
+      const Late = createPreview(() => {
+        const [open, setOpen] = useState(false)
+        useEffect(() => {
+          const timer = setTimeout(() => setOpen(true), 50)
+          return () => clearTimeout(timer)
+        }, [])
+        return open ? <div role="menu">Menu</div> : null
+      })
+
+      await renderWithRouter(<Preview preview={Late} />, at('[role="menu"]'))
+      expect(overlays()).toHaveLength(0)
+
+      await waitFor(() => expect(overlays()).toHaveLength(1))
+    })
+
+    // State attributes are the stable hooks on a hashed-class design system, and one
+    // can be set after mount without a node being added.
+    it('waits for a match that comes from an attribute change', async () => {
+      const Late = createPreview(() => {
+        const [active, setActive] = useState(false)
+        useEffect(() => {
+          const timer = setTimeout(() => setActive(true), 50)
+          return () => clearTimeout(timer)
+        }, [])
+        return <div role="tab" data-active={active ? '' : undefined} />
+      })
+
+      await renderWithRouter(<Preview preview={Late} />, at('[role="tab"][data-active]'))
+      expect(overlays()).toHaveLength(0)
+
+      await waitFor(() => expect(overlays()).toHaveLength(1))
+    })
+
+    it('ignores a selector the browser rejects', async () => {
+      await renderWithRouter(<Preview preview={Rows} />, at('[['))
+
+      expect(overlays()).toHaveLength(0)
+      expect(screen.getByText('One')).toBeInTheDocument()
+    })
+
+    it('ignores a selector that matches nothing', async () => {
+      await renderWithRouter(<Preview preview={Rows} />, at('[role="tab"]'))
+
+      expect(overlays()).toHaveLength(0)
+    })
+
+    // `button` also matches the accessibility panel's own controls, and `div` matches
+    // every wrapper around the canvas. Neither is part of the preview.
+    it('leaves out foundry chrome and the ancestors of the canvas', async () => {
+      const preview = createPreview(() => (
+        <div data-testid="inner">
+          <button type="button">Save</button>
+        </div>
+      ))
+
+      await renderWithRouter(
+        <>
+          <div data-foundry-chrome>
+            <button type="button">Chrome</button>
+          </div>
+          <Preview preview={preview} />
+        </>,
+        at('button, div')
+      )
+
+      // The preview's own div and button, and nothing else.
+      expect(overlays()).toHaveLength(2)
     })
   })
 })
