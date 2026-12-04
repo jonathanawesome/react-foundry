@@ -451,5 +451,80 @@ describe('Preview', () => {
       // The preview's own div and button, and nothing else.
       expect(overlays()).toHaveLength(2)
     })
+
+    // The outline shows exactly while the param is in the URL, so each way of
+    // dismissing it has to take the param with it. Pinning from the accessibility
+    // panel is the fourth, covered beside the locate button's own tests.
+    describe('clearing', () => {
+      it('clears on Escape and drops the param, keeping the rest of the search', async () => {
+        const preview = createPreview({
+          controls: { variant: { type: 'select', options: ['primary', 'danger'] } },
+          render: (v) => <button type="button">{v.variant}</button>,
+        })
+
+        const { router } = await renderWithRouter(
+          <Preview preview={preview} />,
+          `${at('button')}&variant=danger`
+        )
+        expect(overlays()).toHaveLength(1)
+
+        await userEvent.keyboard('{Escape}')
+
+        await waitFor(() => expect(overlays()).toHaveLength(0))
+        expect(router.state.location.search).toEqual({ variant: 'danger' })
+        expect(router.state.location.pathname).toBe('/Floating/Menu')
+        expect(screen.getByRole('button', { name: 'danger' })).toBeInTheDocument()
+      })
+
+      // A menu that closes on Escape often stops the key there.
+      it('clears on an Escape the preview stops from propagating', async () => {
+        const preview = createPreview(() => (
+          <button type="button" onKeyDown={(event) => event.stopPropagation()}>
+            Menu
+          </button>
+        ))
+
+        await renderWithRouter(<Preview preview={preview} />, at('button'))
+        screen.getByRole('button', { name: 'Menu' }).focus()
+
+        await userEvent.keyboard('{Escape}')
+
+        await waitFor(() => expect(overlays()).toHaveLength(0))
+      })
+
+      // The panel writes the whole search from the control values, so the param goes
+      // with the first edit, and the outline has to go at the same moment.
+      it('clears when a control changes', async () => {
+        const preview = createPreview({
+          controls: { variant: { type: 'select', options: ['primary', 'danger'] } },
+          render: (v) => <button type="button">{v.variant}</button>,
+        })
+        useUIStore.setState({ isPanelOpen: true })
+
+        const { router } = await renderWithRouter(
+          <>
+            <Preview preview={preview} />
+            <PropsPanel controls={preview.controls} />
+          </>,
+          at('button')
+        )
+        expect(overlays()).toHaveLength(1)
+
+        await userEvent.selectOptions(screen.getByRole('combobox'), 'danger')
+
+        await waitFor(() => expect(overlays()).toHaveLength(0))
+        expect(router.state.location.search).toEqual({ variant: 'danger' })
+      })
+
+      it('clears on navigating to another preview', async () => {
+        const { router } = await renderWithRouter(<Preview preview={Rows} />, at('li'))
+        expect(overlays()).toHaveLength(3)
+
+        // oxlint-disable-next-line typescript/no-explicit-any -- the router is intentionally unregistered
+        await router.navigate({ to: '/$', params: { _splat: 'Forms/Button' } } as any)
+
+        await waitFor(() => expect(overlays()).toHaveLength(0))
+      })
+    })
   })
 })

@@ -5,7 +5,7 @@ import {
   type Preview as PreviewComponent,
 } from '@react-foundry/core'
 import { chromeSurfaceProps, ThemeContext } from '@react-foundry/style'
-import { useSearch } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import {
   type ReactNode,
   type RefObject,
@@ -78,11 +78,6 @@ export function Preview({
   const [pinnedTarget, setPinnedTarget] = useState<HTMLElement | null>(null)
   const [hoveredTarget, setHoveredTarget] = useState<HTMLElement | null>(null)
 
-  const handlePin = useCallback((target: HTMLElement | null) => {
-    setPinnedTarget(target)
-    if (target && previewPaneRef.current) centerInPane(target, previewPaneRef.current)
-  }, [])
-
   const isAccessibilityEnabled = useUIStore.use.isAccessibilityEnabled()
 
   // Read foundry's resolved mode straight off the context, not via useTheme(), which
@@ -109,7 +104,51 @@ export function Preview({
 
   // A link can point at part of a preview: `?_highlight=<selector>` outlines every match.
   // Kept apart from the pin, which belongs to the accessibility panel and outranks it.
-  const linkedTargets = useUrlHighlight(search[HIGHLIGHT_PARAM], previewPaneRef, preview)
+  //
+  // The param is the only state there is: the outline shows exactly while it is in the
+  // URL, so every way of dismissing it is a way of removing the param. A control change
+  // and a navigation both rewrite the search and drop it for free. A pin and Escape
+  // remove it here, keeping whatever else the search holds.
+  const linkedSelector = search[HIGHLIGHT_PARAM]
+  const linkedTargets = useUrlHighlight(linkedSelector, previewPaneRef, preview)
+
+  const navigate = useNavigate()
+  const clearLinkedHighlight = useCallback(() => {
+    void navigate({
+      to: '.',
+      search: ({ [HIGHLIGHT_PARAM]: _dropped, ...rest }: Record<string, unknown>) => rest,
+      replace: true,
+    })
+  }, [navigate])
+
+  const hasLinkedSelector = linkedSelector !== undefined
+  const handlePin = useCallback(
+    (target: HTMLElement | null) => {
+      setPinnedTarget(target)
+      if (!target) return
+
+      // Only a real pin dismisses the link's outline. The checker also calls this with
+      // null on every scan and canvas change, which must leave it alone.
+      if (hasLinkedSelector) clearLinkedHighlight()
+      if (previewPaneRef.current) centerInPane(target, previewPaneRef.current)
+    },
+    [hasLinkedSelector, clearLinkedHighlight]
+  )
+
+  // Listening only while an outline is showing. Captured, so a preview that handles
+  // Escape itself (a menu closing) and stops it there cannot keep the outline up, and
+  // not prevented, so that preview still gets the key.
+  const hasLinkedTargets = linkedTargets.length > 0
+  useEffect(() => {
+    if (!hasLinkedTargets) return
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') clearLinkedHighlight()
+    }
+    document.addEventListener('keydown', onKeyDown, { capture: true })
+    return () => document.removeEventListener('keydown', onKeyDown, { capture: true })
+  }, [hasLinkedTargets, clearLinkedHighlight])
+
   const firstLinkedTarget = linkedTargets[0]
   useEffect(() => {
     if (firstLinkedTarget && previewPaneRef.current) {
