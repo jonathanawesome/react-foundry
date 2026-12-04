@@ -1,5 +1,14 @@
 # react-foundry
 
+## 0.0.22
+
+### Patch Changes
+
+- fca63c9: A markdown file beside a preview file (`button.md` next to `button.preview.tsx`) is now shown on that component's landing screen, above its list of previews. A group with a page gets a docs icon in the shelf that opens it, and the landing screen scrolls.
+- 61936ec: A link can now point at part of a preview: add `?_highlight=<css selector>` and every matching element is ringed on arrival, including ones in a portal, with the first scrolled to center. The ring stands clear of the element and has no fill, so its own colors stay visible. It clears from its close button, on Escape, on a control change, on pinning a node from the accessibility panel, and on navigating away.
+- 1e67a38: The accessibility checker's results now fade out when you change previews instead of vanishing, and its panel uses the theme's spacing, type and shadow tokens. Saving two preview files at nearly the same moment no longer drops one of the changes.
+- fca63c9: The accessibility checker's re-run icon now spins while a check runs, and the header status dims and fades instead of flickering through a "Scanning..." label.
+
 ## 0.0.21
 
 ### Patch Changes
