@@ -119,6 +119,34 @@ describe('locate button', () => {
     expect(overlay()).not.toBeInTheDocument()
   })
 
+  // A link can outline part of a preview with `?_highlight=<selector>`. A pin outranks
+  // it and removes the param, so the URL and the canvas keep agreeing.
+  it('replaces a highlight read off the URL, and drops its param', async () => {
+    const { router } = await renderWithRouter(
+      <Preview preview={preview} />,
+      '/Media/Image?_highlight=img'
+    )
+    await waitFor(
+      () => expect(screen.getAllByRole('button', { name: LOCATE })).toHaveLength(2),
+      { timeout: 3000 }
+    )
+    // Scans call onPin(null) on the way in, which must not dismiss the link's outline.
+    expect(document.querySelectorAll('[data-foundry-highlight]')).toHaveLength(2)
+
+    await userEvent.click(screen.getAllByRole('button', { name: LOCATE })[0])
+
+    await waitFor(() =>
+      expect(document.querySelectorAll('[data-foundry-highlight]')).toHaveLength(1)
+    )
+    expect(router.state.location.search).toEqual({})
+
+    // Unpinning does not bring the link's outline back: the param is gone.
+    const pinned = screen.getByRole('button', { name: CLEAR })
+    await userEvent.click(pinned)
+    await userEvent.unhover(pinned)
+    expect(overlay()).not.toBeInTheDocument()
+  })
+
   it('drops the pin on a rescan, which invalidates every resolved element', async () => {
     await renderScanned()
 

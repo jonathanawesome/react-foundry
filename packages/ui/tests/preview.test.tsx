@@ -1,7 +1,8 @@
 import { createPreview, type FoundryProvider } from '@react-foundry/core'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { Preview } from '../src/components/preview/preview'
@@ -336,6 +337,216 @@ describe('Preview', () => {
 
       expect(screen.getByText('Group landing')).toBeInTheDocument()
       expect(screen.queryByText('Nothing')).not.toBeInTheDocument()
+    })
+  })
+
+  // `?_highlight=<selector>` lets a link point at part of a preview. The overlay marks
+  // itself with `data-foundry-highlight`, and jsdom has no layout, so these count the
+  // overlays rather than measure them.
+  describe('a highlight read off the URL', () => {
+    const overlays = () => document.querySelectorAll('[data-foundry-highlight]')
+    const at = (selector: string) =>
+      `/Floating/Menu?_highlight=${encodeURIComponent(selector)}`
+
+    const Rows = createPreview(() => (
+      <ul>
+        <li role="menuitem">One</li>
+        <li role="menuitem">Two</li>
+        <li role="menuitem">Three</li>
+      </ul>
+    ))
+
+    // A ring stands off the element and has no fill, where the accessibility pin sits
+    // on it and tints it. A link often points at a color, which a tint would change.
+    it('rings every match', async () => {
+      await renderWithRouter(<Preview preview={Rows} />, at('[role="menuitem"]'))
+
+      expect(overlays()).toHaveLength(3)
+      for (const overlay of overlays()) {
+        expect(overlay).toHaveAttribute('data-variant', 'ring')
+      }
+    })
+
+    it('offers one dismiss button however many matches there are', async () => {
+      await renderWithRouter(<Preview preview={Rows} />, at('[role="menuitem"]'))
+
+      expect(screen.getAllByRole('button', { name: 'Dismiss highlight' })).toHaveLength(1)
+    })
+
+    it('outlines nothing without the param', async () => {
+      await renderWithRouter(<Preview preview={Rows} />, '/Floating/Menu')
+
+      expect(overlays()).toHaveLength(0)
+    })
+
+    // Menus, popovers and tooltips render into `document.body`, outside the canvas.
+    it('outlines a match that portals out of the canvas', async () => {
+      const Portaled = createPreview(() =>
+        createPortal(<div role="menu">Menu</div>, document.body)
+      )
+
+      await renderWithRouter(<Preview preview={Portaled} />, at('[role="menu"]'))
+
+      expect(overlays()).toHaveLength(1)
+    })
+
+    it('waits for a match that mounts late', async () => {
+      const Late = createPreview(() => {
+        const [open, setOpen] = useState(false)
+        useEffect(() => {
+          const timer = setTimeout(() => setOpen(true), 50)
+          return () => clearTimeout(timer)
+        }, [])
+        return open ? <div role="menu">Menu</div> : null
+      })
+
+      await renderWithRouter(<Preview preview={Late} />, at('[role="menu"]'))
+      expect(overlays()).toHaveLength(0)
+
+      await waitFor(() => expect(overlays()).toHaveLength(1))
+    })
+
+    // State attributes are the stable hooks on a hashed-class design system, and one
+    // can be set after mount without a node being added.
+    it('waits for a match that comes from an attribute change', async () => {
+      const Late = createPreview(() => {
+        const [active, setActive] = useState(false)
+        useEffect(() => {
+          const timer = setTimeout(() => setActive(true), 50)
+          return () => clearTimeout(timer)
+        }, [])
+        return <div role="tab" data-active={active ? '' : undefined} />
+      })
+
+      await renderWithRouter(<Preview preview={Late} />, at('[role="tab"][data-active]'))
+      expect(overlays()).toHaveLength(0)
+
+      await waitFor(() => expect(overlays()).toHaveLength(1))
+    })
+
+    it('ignores a selector the browser rejects', async () => {
+      await renderWithRouter(<Preview preview={Rows} />, at('[['))
+
+      expect(overlays()).toHaveLength(0)
+      expect(screen.getByText('One')).toBeInTheDocument()
+    })
+
+    it('ignores a selector that matches nothing', async () => {
+      await renderWithRouter(<Preview preview={Rows} />, at('[role="tab"]'))
+
+      expect(overlays()).toHaveLength(0)
+    })
+
+    // `button` also matches the accessibility panel's own controls, and `div` matches
+    // every wrapper around the canvas. Neither is part of the preview.
+    it('leaves out foundry chrome and the ancestors of the canvas', async () => {
+      const preview = createPreview(() => (
+        <div data-testid="inner">
+          <button type="button">Save</button>
+        </div>
+      ))
+
+      await renderWithRouter(
+        <>
+          <div data-foundry-chrome>
+            <button type="button">Chrome</button>
+          </div>
+          <Preview preview={preview} />
+        </>,
+        at('button, div')
+      )
+
+      // The preview's own div and button, and nothing else.
+      expect(overlays()).toHaveLength(2)
+    })
+
+    // The outline shows exactly while the param is in the URL, so each way of
+    // dismissing it has to take the param with it. Pinning from the accessibility
+    // panel is the fourth, covered beside the locate button's own tests.
+    describe('clearing', () => {
+      it('clears every ring from the dismiss button, and drops the param', async () => {
+        const { router } = await renderWithRouter(
+          <Preview preview={Rows} />,
+          at('[role="menuitem"]')
+        )
+        expect(overlays()).toHaveLength(3)
+
+        await userEvent.click(screen.getByRole('button', { name: 'Dismiss highlight' }))
+
+        await waitFor(() => expect(overlays()).toHaveLength(0))
+        expect(router.state.location.search).toEqual({})
+        expect(screen.getByText('One')).toBeInTheDocument()
+      })
+
+      it('clears on Escape and drops the param, keeping the rest of the search', async () => {
+        const preview = createPreview({
+          controls: { variant: { type: 'select', options: ['primary', 'danger'] } },
+          render: (v) => <button type="button">{v.variant}</button>,
+        })
+
+        const { router } = await renderWithRouter(
+          <Preview preview={preview} />,
+          `${at('button')}&variant=danger`
+        )
+        expect(overlays()).toHaveLength(1)
+
+        await userEvent.keyboard('{Escape}')
+
+        await waitFor(() => expect(overlays()).toHaveLength(0))
+        expect(router.state.location.search).toEqual({ variant: 'danger' })
+        expect(router.state.location.pathname).toBe('/Floating/Menu')
+        expect(screen.getByRole('button', { name: 'danger' })).toBeInTheDocument()
+      })
+
+      // A menu that closes on Escape often stops the key there.
+      it('clears on an Escape the preview stops from propagating', async () => {
+        const preview = createPreview(() => (
+          <button type="button" onKeyDown={(event) => event.stopPropagation()}>
+            Menu
+          </button>
+        ))
+
+        await renderWithRouter(<Preview preview={preview} />, at('button'))
+        screen.getByRole('button', { name: 'Menu' }).focus()
+
+        await userEvent.keyboard('{Escape}')
+
+        await waitFor(() => expect(overlays()).toHaveLength(0))
+      })
+
+      // The panel writes the whole search from the control values, so the param goes
+      // with the first edit, and the outline has to go at the same moment.
+      it('clears when a control changes', async () => {
+        const preview = createPreview({
+          controls: { variant: { type: 'select', options: ['primary', 'danger'] } },
+          render: (v) => <button type="button">{v.variant}</button>,
+        })
+        useUIStore.setState({ isPanelOpen: true })
+
+        const { router } = await renderWithRouter(
+          <>
+            <Preview preview={preview} />
+            <PropsPanel controls={preview.controls} />
+          </>,
+          at('button')
+        )
+        expect(overlays()).toHaveLength(1)
+
+        await userEvent.selectOptions(screen.getByRole('combobox'), 'danger')
+
+        await waitFor(() => expect(overlays()).toHaveLength(0))
+        expect(router.state.location.search).toEqual({ variant: 'danger' })
+      })
+
+      it('clears on navigating to another preview', async () => {
+        const { router } = await renderWithRouter(<Preview preview={Rows} />, at('li'))
+        expect(overlays()).toHaveLength(3)
+
+        // oxlint-disable-next-line typescript/no-explicit-any -- the router is intentionally unregistered
+        await router.navigate({ to: '/$', params: { _splat: 'Forms/Button' } } as any)
+
+        await waitFor(() => expect(overlays()).toHaveLength(0))
+      })
     })
   })
 })
