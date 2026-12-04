@@ -697,8 +697,8 @@ Two things the panel reports rather than hides:
 ## Linking to part of a preview
 
 A link can point at the part of a preview that matters. Add a `_highlight` search param holding
-a CSS selector, and every element it matches is outlined on arrival, in the same style as the
-accessibility panel's crosshair, with the first match scrolled to center:
+a CSS selector, and every element it matches is ringed on arrival, with the first match scrolled
+to center:
 
 ```
 /Floating/Menu/Rows?_highlight=[role="menuitem"]
@@ -718,13 +718,16 @@ tooltip that portals to `document.body` is found. Foundry's own chrome is never 
 Content that mounts late is waited for, for up to two seconds. A selector that is invalid or
 matches nothing is ignored.
 
-The outline is a one-time pointer and lasts only as long as the param does. It clears, and the
-param leaves the URL, on <kbd>Escape</kbd>, on a control change, on pinning a node from the
-accessibility panel, and on navigating to another preview.
+The ring stands a few pixels clear of the element and has no fill, so it paints nothing on the
+element itself: a link that points at a background or border color leaves that color as it is.
+
+It is a one-time pointer and lasts only as long as the param does. It clears, and the param
+leaves the URL, on the close button beside the first match, on <kbd>Escape</kbd>, on a control
+change, on pinning a node from the accessibility panel, and on navigating to another preview.
 
 Two limits:
 
-- The outline is the element's box. It cannot mark one edge or one layer of a shadow.
+- The ring goes around the element's box. It cannot mark one edge or one layer of a shadow.
 - It shows where to look and forces no state. A hover or pressed style still needs a hover or
   a press.
 

@@ -356,13 +356,21 @@ describe('Preview', () => {
       </ul>
     ))
 
-    it('outlines every match in the pinned style', async () => {
+    // A ring stands off the element and has no fill, where the accessibility pin sits
+    // on it and tints it. A link often points at a color, which a tint would change.
+    it('rings every match', async () => {
       await renderWithRouter(<Preview preview={Rows} />, at('[role="menuitem"]'))
 
       expect(overlays()).toHaveLength(3)
       for (const overlay of overlays()) {
-        expect(overlay).toHaveAttribute('data-pinned', 'true')
+        expect(overlay).toHaveAttribute('data-variant', 'ring')
       }
+    })
+
+    it('offers one dismiss button however many matches there are', async () => {
+      await renderWithRouter(<Preview preview={Rows} />, at('[role="menuitem"]'))
+
+      expect(screen.getAllByRole('button', { name: 'Dismiss highlight' })).toHaveLength(1)
     })
 
     it('outlines nothing without the param', async () => {
@@ -456,6 +464,20 @@ describe('Preview', () => {
     // dismissing it has to take the param with it. Pinning from the accessibility
     // panel is the fourth, covered beside the locate button's own tests.
     describe('clearing', () => {
+      it('clears every ring from the dismiss button, and drops the param', async () => {
+        const { router } = await renderWithRouter(
+          <Preview preview={Rows} />,
+          at('[role="menuitem"]')
+        )
+        expect(overlays()).toHaveLength(3)
+
+        await userEvent.click(screen.getByRole('button', { name: 'Dismiss highlight' }))
+
+        await waitFor(() => expect(overlays()).toHaveLength(0))
+        expect(router.state.location.search).toEqual({})
+        expect(screen.getByText('One')).toBeInTheDocument()
+      })
+
       it('clears on Escape and drops the param, keeping the rest of the search', async () => {
         const preview = createPreview({
           controls: { variant: { type: 'select', options: ['primary', 'danger'] } },

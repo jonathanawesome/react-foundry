@@ -107,8 +107,8 @@ export function Preview({
   //
   // The param is the only state there is: the outline shows exactly while it is in the
   // URL, so every way of dismissing it is a way of removing the param. A control change
-  // and a navigation both rewrite the search and drop it for free. A pin and Escape
-  // remove it here, keeping whatever else the search holds.
+  // and a navigation both rewrite the search and drop it for free. A pin, Escape and the
+  // outline's own close button remove it here, keeping whatever else the search holds.
   const linkedSelector = search[HIGHLIGHT_PARAM]
   const linkedTargets = useUrlHighlight(linkedSelector, previewPaneRef, preview)
 
@@ -208,10 +208,22 @@ export function Preview({
         clipTo={previewPaneRef}
       />
 
-      {/* Keyed by position: the matches are resolved once and never reordered. */}
+      {/*
+        Rings, not the pin's tinted box: a link often points at a color, and anything
+        painted on the element would change the thing the visitor came to see. One close
+        button, on the first match, dismisses them all.
+
+        Keyed by position: the matches are resolved once and never reordered.
+      */}
       {pinnedTarget === null &&
         linkedTargets.map((target, index) => (
-          <HighlightOverlay key={index} target={target} pinned clipTo={previewPaneRef} />
+          <HighlightOverlay
+            key={index}
+            target={target}
+            variant="ring"
+            onDismiss={index === 0 ? clearLinkedHighlight : undefined}
+            clipTo={previewPaneRef}
+          />
         ))}
     </div>
   )

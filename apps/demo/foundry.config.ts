@@ -13,6 +13,7 @@ export default defineConfig({
         { label: 'Badge' },
         { label: 'Collapsible Section' },
         { label: 'Control Field' },
+        { label: 'Highlight Link' },
         { label: 'Icon' },
         { label: 'Icon Button' },
         { label: 'Markdown' },
