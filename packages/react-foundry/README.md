@@ -72,6 +72,7 @@ Each one has a keyboard shortcut, and hovering or focusing a button names both.
 | --- | --- | --- |
 | Component list | <kbd>S</kbd> | Shows or hides the shelf, the navigation tree down the left |
 | Controls panel | <kbd>P</kbd> | Shows or hides the props panel |
+| Focus mode | <kbd>F</kbd> | Hides the shelf, the props panel and the accessibility panel at once, leaving the canvas the whole window. Press it again to put back exactly what was showing. Toggling any one of the three yourself leaves focus mode and keeps that change |
 | Theme | <kbd>T</kbd> | Flips between light and dark. On `system`, it flips away from whatever the system resolved to, since that is the theme you are actually looking at |
 | Accessibility check | <kbd>A</kbd> | Turns the [axe-core panel](#accessibility) on or off |
 
@@ -84,7 +85,7 @@ keystroke is ignored when it lands on an input, a textarea, a select or a rich t
 on the canvas, when any of ctrl, cmd or alt is held, or when something closer to the
 keystroke has already handled it.
 
-Shelf and panel state persists across reloads, which matters more than it sounds: editing a
+Shelf, panel and focus mode state persists across reloads, which matters more than it sounds: editing a
 preview file reloads the page, and collapsing the whole layout on every save would be worse
 than the edit is worth.
 

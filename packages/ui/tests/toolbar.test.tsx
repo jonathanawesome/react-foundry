@@ -23,6 +23,7 @@ describe('Toolbar', () => {
       isAccessibilityEnabled: false,
       isShelfOpen: true,
       isPanelOpen: true,
+      focusSnapshot: null,
       expandedNodes: [],
     })
   })
@@ -46,6 +47,18 @@ describe('Toolbar', () => {
     expect(useUIStore.getState().isPanelOpen).toBe(false)
 
     await userEvent.click(toggle)
+    expect(useUIStore.getState().isPanelOpen).toBe(true)
+  })
+
+  it('enters and leaves focus mode', async () => {
+    render(<Toolbar />)
+
+    await userEvent.click(screen.getByLabelText('Enter Focus Mode'))
+    expect(useUIStore.getState().isShelfOpen).toBe(false)
+    expect(useUIStore.getState().isPanelOpen).toBe(false)
+
+    await userEvent.click(screen.getByLabelText('Exit Focus Mode'))
+    expect(useUIStore.getState().isShelfOpen).toBe(true)
     expect(useUIStore.getState().isPanelOpen).toBe(true)
   })
 
@@ -95,6 +108,22 @@ describe('Toolbar', () => {
       )
     })
 
+    it('marks the focus toggle active in focus mode', () => {
+      useUIStore.setState({
+        focusSnapshot: {
+          isShelfOpen: true,
+          isPanelOpen: true,
+          isAccessibilityEnabled: false,
+        },
+      })
+      render(<Toolbar />)
+
+      expect(screen.getByLabelText('Exit Focus Mode')).toHaveAttribute(
+        'data-active',
+        'true'
+      )
+    })
+
     // The theme switcher has no on/off state, so it never carries one.
     it('leaves the theme switcher without an active state', () => {
       render(<Toolbar />)
@@ -133,6 +162,7 @@ describe('Toolbar', () => {
       const expected = [
         ['Toggle Component List', 's'],
         ['Toggle Controls Panel', 'p'],
+        ['Enter Focus Mode', 'f'],
         ['Toggle Theme', 't'],
         ['Enable Accessibility Check', 'a'],
       ]
@@ -161,6 +191,16 @@ describe('Toolbar', () => {
       await userEvent.keyboard('p')
 
       expect(useUIStore.getState().isPanelOpen).toBe(false)
+    })
+
+    it('enters focus mode on f, and leaves it on f', async () => {
+      render(<Toolbar />)
+
+      await userEvent.keyboard('f')
+      expect(useUIStore.getState().isShelfOpen).toBe(false)
+
+      await userEvent.keyboard('f')
+      expect(useUIStore.getState().isShelfOpen).toBe(true)
     })
 
     it('toggles the theme on t', async () => {

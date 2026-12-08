@@ -39,7 +39,7 @@ const ToolbarButton = ({
 )
 
 /**
- * The floating control bar: shelf and panel toggles, plus theme and
+ * The floating control bar: shelf, panel and focus toggles, plus theme and
  * accessibility controls. The nav *tree* is the {@link Shelf}; this is the
  * chrome around it.
  *
@@ -50,9 +50,11 @@ export const Toolbar = () => {
   const isAccessibilityEnabled = useUIStore.use.isAccessibilityEnabled()
   const isShelfOpen = useUIStore.use.isShelfOpen()
   const isPanelOpen = useUIStore.use.isPanelOpen()
+  const isFocused = useUIStore.use.focusSnapshot() !== null
   const toggleAccessibility = useUIStore.use.toggleAccessibility()
   const toggleShelf = useUIStore.use.toggleShelf()
   const togglePanel = useUIStore.use.togglePanel()
+  const toggleFocus = useUIStore.use.toggleFocus()
   const { theme, setTheme, resolvedTheme } = useTheme()
 
   const handleToggleTheme = () => {
@@ -68,6 +70,7 @@ export const Toolbar = () => {
     panel: togglePanel,
     theme: handleToggleTheme,
     accessibility: toggleAccessibility,
+    focus: toggleFocus,
   })
 
   return (
@@ -86,6 +89,14 @@ export const Toolbar = () => {
         title="Toggle Controls Panel"
         shortcut={TOOLBAR_SHORTCUTS.panel}
         active={isPanelOpen}
+      />
+
+      <ToolbarButton
+        icon="CornersOut"
+        onClick={toggleFocus}
+        title={isFocused ? 'Exit Focus Mode' : 'Enter Focus Mode'}
+        shortcut={TOOLBAR_SHORTCUTS.focus}
+        active={isFocused}
       />
 
       <div className={toolbarStyles.separator} aria-hidden />

@@ -6,6 +6,7 @@ const initialState = {
   isAccessibilityEnabled: false,
   isShelfOpen: true,
   isPanelOpen: true,
+  focusSnapshot: null,
   expandedNodes: [],
 }
 
@@ -44,6 +45,48 @@ describe('useUIStore', () => {
 
     useUIStore.getState().togglePanel()
     expect(useUIStore.getState().isPanelOpen).toBe(true)
+  })
+
+  describe('focus mode', () => {
+    it('hides the shelf, panel and accessibility panel together', () => {
+      useUIStore.setState({ isAccessibilityEnabled: true })
+      useUIStore.getState().toggleFocus()
+
+      const state = useUIStore.getState()
+      expect(state.isShelfOpen).toBe(false)
+      expect(state.isPanelOpen).toBe(false)
+      expect(state.isAccessibilityEnabled).toBe(false)
+      expect(state.focusSnapshot).not.toBeNull()
+    })
+
+    it('puts back exactly what was showing', () => {
+      useUIStore.setState({ isShelfOpen: false, isAccessibilityEnabled: true })
+      useUIStore.getState().toggleFocus()
+      useUIStore.getState().toggleFocus()
+
+      const state = useUIStore.getState()
+      expect(state.isShelfOpen).toBe(false)
+      expect(state.isPanelOpen).toBe(true)
+      expect(state.isAccessibilityEnabled).toBe(true)
+      expect(state.focusSnapshot).toBeNull()
+    })
+
+    it.each([
+      ['toggleShelf', 'isShelfOpen'],
+      ['togglePanel', 'isPanelOpen'],
+      ['toggleAccessibility', 'isAccessibilityEnabled'],
+    ] as const)('leaves focus mode on %s, keeping that one change', (action, key) => {
+      useUIStore.getState().toggleFocus()
+      useUIStore.getState()[action]()
+
+      const state = useUIStore.getState()
+      expect(state.focusSnapshot).toBeNull()
+      expect(state[key]).toBe(true)
+
+      // The next press enters focus mode again rather than restoring a stale snapshot.
+      useUIStore.getState().toggleFocus()
+      expect(useUIStore.getState()[key]).toBe(false)
+    })
   })
 
   it('exposes a selector hook for every state key, including actions', () => {
