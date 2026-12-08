@@ -70,9 +70,9 @@ Each one has a keyboard shortcut, and hovering or focusing a button names both.
 
 | Control | Key | What it does |
 | --- | --- | --- |
+| Focus mode | <kbd>F</kbd> | Hides the shelf, the props panel and the accessibility panel at once, leaving the canvas the whole window. Press it again to put back exactly what was showing. Toggling any one of the three yourself leaves focus mode and keeps that change. While it is on, the toolbar shrinks to this one dimmed button so it covers as little of the preview as it can, and opens back up on hover or when a control inside it has keyboard focus |
 | Component list | <kbd>S</kbd> | Shows or hides the shelf, the navigation tree down the left |
 | Controls panel | <kbd>P</kbd> | Shows or hides the props panel |
-| Focus mode | <kbd>F</kbd> | Hides the shelf, the props panel and the accessibility panel at once, leaving the canvas the whole window. Press it again to put back exactly what was showing. Toggling any one of the three yourself leaves focus mode and keeps that change |
 | Theme | <kbd>T</kbd> | Flips between light and dark. On `system`, it flips away from whatever the system resolved to, since that is the theme you are actually looking at |
 | Accessibility check | <kbd>A</kbd> | Turns the [axe-core panel](#accessibility) on or off |
 

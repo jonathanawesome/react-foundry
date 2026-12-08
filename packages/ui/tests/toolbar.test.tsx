@@ -62,6 +62,30 @@ describe('Toolbar', () => {
     expect(useUIStore.getState().isPanelOpen).toBe(true)
   })
 
+  // The styles shrink the bar on this attribute; jsdom applies no CSS, so the
+  // attribute and the order the styles rely on are what can be checked here.
+  describe('collapsing in focus mode', () => {
+    it('marks the bar collapsed only in focus mode', async () => {
+      const { container } = render(<Toolbar />)
+      const bar = container.firstElementChild
+
+      expect(bar).toHaveAttribute('data-collapsed', 'false')
+
+      await userEvent.keyboard('f')
+      expect(bar).toHaveAttribute('data-collapsed', 'true')
+    })
+
+    // Collapsing keeps the first control, so the focus toggle must be it, outside
+    // the drawer that closes.
+    it('puts the focus toggle first', () => {
+      const { container } = render(<Toolbar />)
+
+      expect(container.firstElementChild?.firstElementChild).toContainElement(
+        screen.getByLabelText('Enter Focus Mode')
+      )
+    })
+  })
+
   it('toggles accessibility', async () => {
     render(<Toolbar />)
     await userEvent.click(screen.getByLabelText('Enable Accessibility Check'))

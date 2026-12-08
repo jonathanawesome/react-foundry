@@ -74,23 +74,9 @@ export const Toolbar = () => {
   })
 
   return (
-    <div {...chromeSurfaceProps(toolbarStyles.container)}>
-      <ToolbarButton
-        icon="Notebook"
-        onClick={toggleShelf}
-        title="Toggle Component List"
-        shortcut={TOOLBAR_SHORTCUTS.shelf}
-        active={isShelfOpen}
-      />
-
-      <ToolbarButton
-        icon="Sliders"
-        onClick={togglePanel}
-        title="Toggle Controls Panel"
-        shortcut={TOOLBAR_SHORTCUTS.panel}
-        active={isPanelOpen}
-      />
-
+    // Collapsed to the focus toggle in focus mode, which is why that toggle sits
+    // outside the drawer holding the rest: see toolbar.css.ts.
+    <div {...chromeSurfaceProps(toolbarStyles.container)} data-collapsed={isFocused}>
       <ToolbarButton
         icon="CornersOut"
         onClick={toggleFocus}
@@ -99,26 +85,51 @@ export const Toolbar = () => {
         active={isFocused}
       />
 
-      <div className={toolbarStyles.separator} aria-hidden />
+      <div className={toolbarStyles.drawer}>
+        <div className={toolbarStyles.drawerContent}>
+          <div
+            className={`${toolbarStyles.separator} ${toolbarStyles.leadSeparator}`}
+            aria-hidden
+          />
 
-      <ToolbarButton
-        icon={theme === 'dark' ? 'Sun' : 'Moon'}
-        onClick={handleToggleTheme}
-        title="Toggle Theme"
-        shortcut={TOOLBAR_SHORTCUTS.theme}
-      />
+          <ToolbarButton
+            icon="Notebook"
+            onClick={toggleShelf}
+            title="Toggle Component List"
+            shortcut={TOOLBAR_SHORTCUTS.shelf}
+            active={isShelfOpen}
+          />
 
-      <ToolbarButton
-        icon="Wheelchair"
-        onClick={toggleAccessibility}
-        title={
-          isAccessibilityEnabled
-            ? 'Disable Accessibility Check'
-            : 'Enable Accessibility Check'
-        }
-        shortcut={TOOLBAR_SHORTCUTS.accessibility}
-        active={isAccessibilityEnabled}
-      />
+          <ToolbarButton
+            icon="Sliders"
+            onClick={togglePanel}
+            title="Toggle Controls Panel"
+            shortcut={TOOLBAR_SHORTCUTS.panel}
+            active={isPanelOpen}
+          />
+
+          <div className={toolbarStyles.separator} aria-hidden />
+
+          <ToolbarButton
+            icon={theme === 'dark' ? 'Sun' : 'Moon'}
+            onClick={handleToggleTheme}
+            title="Toggle Theme"
+            shortcut={TOOLBAR_SHORTCUTS.theme}
+          />
+
+          <ToolbarButton
+            icon="Wheelchair"
+            onClick={toggleAccessibility}
+            title={
+              isAccessibilityEnabled
+                ? 'Disable Accessibility Check'
+                : 'Enable Accessibility Check'
+            }
+            shortcut={TOOLBAR_SHORTCUTS.accessibility}
+            active={isAccessibilityEnabled}
+          />
+        </div>
+      </div>
     </div>
   )
 }
