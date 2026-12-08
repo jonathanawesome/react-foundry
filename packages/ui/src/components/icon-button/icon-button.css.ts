@@ -29,6 +29,13 @@ export const iconButtonStyles = recipe({
         background: themeContract.colors.border,
         vars: { [iconColor]: themeContract.colors.textStrong },
       },
+
+      // After hover, so a disabled button does not light up under the pointer.
+      '&:disabled': {
+        background: 'none',
+        cursor: 'default',
+        opacity: 0.4,
+      },
     },
   },
   variants: {

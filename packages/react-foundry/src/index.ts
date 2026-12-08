@@ -24,6 +24,7 @@ export type {
   NavPath,
   NavPathsOf,
   Preview,
+  PreviewLayout,
   PreviewOptions,
   PropDoc,
   Register,

@@ -21,6 +21,7 @@ import { useUIStore } from '../../state'
 
 import { AccessibilityChecker } from '../accessibility-checker/accessibility-checker'
 import { HighlightOverlay } from '../highlight-overlay/highlight-overlay'
+import { isChromelessSearch } from './chromeless'
 import { previewStyles } from './preview.css'
 import { HIGHLIGHT_PARAM, useUrlHighlight } from './use-url-highlight'
 
@@ -109,6 +110,11 @@ export function Preview({
   // URL, so every way of dismissing it is a way of removing the param. A control change
   // and a navigation both rewrite the search and drop it for free. A pin, Escape and the
   // outline's own close button remove it here, keeping whatever else the search holds.
+  // With no chrome there is no toolbar to turn the checker off from, so it stays out of
+  // the way whatever the stored state says. A linked highlight still shows: it is part
+  // of what the link points at.
+  const isChromeless = isChromelessSearch(search)
+
   const linkedSelector = search[HIGHLIGHT_PARAM]
   const linkedTargets = useUrlHighlight(linkedSelector, previewPaneRef, preview)
 
@@ -181,6 +187,7 @@ export function Preview({
         ref={previewPaneRef}
         data-foundry-canvas
         data-empty={Component === null}
+        data-layout={preview?.layout ?? 'centered'}
       >
         <Provider theme={theme}>
           {Component ? <Component controlValues={controlValues} /> : null}
@@ -194,7 +201,7 @@ export function Preview({
 
       <AccessibilityChecker
         targetRef={Component ? previewPaneRef : NO_CANVAS_REF}
-        isEnabled={isAccessibilityEnabled}
+        isEnabled={isAccessibilityEnabled && !isChromeless}
         onPin={handlePin}
         onHover={setHoveredTarget}
         pinnedTarget={pinnedTarget}

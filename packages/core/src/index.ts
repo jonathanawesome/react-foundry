@@ -35,6 +35,7 @@ export type {
   PreviewEntry,
   PreviewFile,
   PreviewLeaf,
+  PreviewLayout,
   PreviewOptions,
   PropDoc,
   Register,

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Toolbar } from '../src/components/toolbar/toolbar'
 import { useUIStore } from '../src/state'
@@ -23,6 +23,7 @@ describe('Toolbar', () => {
       isAccessibilityEnabled: false,
       isShelfOpen: true,
       isPanelOpen: true,
+      focusSnapshot: null,
       expandedNodes: [],
     })
   })
@@ -47,6 +48,106 @@ describe('Toolbar', () => {
 
     await userEvent.click(toggle)
     expect(useUIStore.getState().isPanelOpen).toBe(true)
+  })
+
+  it('enters and leaves focus mode', async () => {
+    render(<Toolbar />)
+
+    await userEvent.click(screen.getByLabelText('Enter Focus Mode'))
+    expect(useUIStore.getState().isShelfOpen).toBe(false)
+    expect(useUIStore.getState().isPanelOpen).toBe(false)
+
+    await userEvent.click(screen.getByLabelText('Exit Focus Mode'))
+    expect(useUIStore.getState().isShelfOpen).toBe(true)
+    expect(useUIStore.getState().isPanelOpen).toBe(true)
+  })
+
+  // The styles shrink the bar on this attribute; jsdom applies no CSS, so the
+  // attribute and the order the styles rely on are what can be checked here.
+  describe('collapsing in focus mode', () => {
+    it('marks the bar collapsed only in focus mode', async () => {
+      const { container } = render(<Toolbar />)
+      const bar = container.firstElementChild
+
+      expect(bar).toHaveAttribute('data-collapsed', 'false')
+
+      await userEvent.keyboard('f')
+      expect(bar).toHaveAttribute('data-collapsed', 'true')
+    })
+
+    // Collapsing keeps the first control, so the focus toggle must be it, outside
+    // the drawer that closes.
+    it('puts the focus toggle first', () => {
+      const { container } = render(<Toolbar />)
+
+      expect(container.firstElementChild?.firstElementChild).toContainElement(
+        screen.getByLabelText('Enter Focus Mode')
+      )
+    })
+  })
+
+  describe('opening the preview in a new tab', () => {
+    const open = vi.fn()
+
+    beforeEach(() => {
+      open.mockClear()
+      vi.stubGlobal('open', open)
+      window.history.replaceState(null, '', '/Forms/Button?variant=danger')
+    })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      window.history.replaceState(null, '', '/')
+    })
+
+    const opened = () => new URL(open.mock.calls[0]![0] as string)
+
+    it('opens the current URL without chrome, keeping its control values', async () => {
+      render(<Toolbar hasPreview />)
+      await userEvent.click(screen.getByLabelText('Open Preview in New Tab'))
+
+      expect(open).toHaveBeenCalledTimes(1)
+      expect(opened().pathname).toBe('/Forms/Button')
+      expect(opened().searchParams.get('_chrome')).toBe('false')
+      expect(opened().searchParams.get('variant')).toBe('danger')
+    })
+
+    // A new tab, and one that cannot reach back into this one.
+    it('opens a new tab with no opener', async () => {
+      render(<Toolbar hasPreview />)
+      await userEvent.click(screen.getByLabelText('Open Preview in New Tab'))
+
+      expect(open).toHaveBeenCalledWith(expect.any(String), '_blank', 'noopener')
+    })
+
+    it('opens on o', async () => {
+      render(<Toolbar hasPreview />)
+      await userEvent.keyboard('o')
+
+      expect(opened().searchParams.get('_chrome')).toBe('false')
+    })
+
+    it('is disabled with no preview on the canvas', () => {
+      render(<Toolbar />)
+
+      expect(screen.getByLabelText('Open Preview in New Tab')).toBeDisabled()
+    })
+
+    // The shortcut does not go through the button, so `disabled` alone would not stop it.
+    it('ignores o with no preview on the canvas', async () => {
+      render(<Toolbar />)
+      await userEvent.keyboard('o')
+
+      expect(open).not.toHaveBeenCalled()
+    })
+
+    it('names itself and its shortcut on hover', async () => {
+      render(<Toolbar hasPreview />)
+      await userEvent.hover(screen.getByLabelText('Open Preview in New Tab'))
+
+      expect(screen.getByText('Open Preview in New Tab')).toBeInTheDocument()
+      expect(screen.getByText('o').tagName).toBe('KBD')
+    })
   })
 
   it('toggles accessibility', async () => {
@@ -95,6 +196,22 @@ describe('Toolbar', () => {
       )
     })
 
+    it('marks the focus toggle active in focus mode', () => {
+      useUIStore.setState({
+        focusSnapshot: {
+          isShelfOpen: true,
+          isPanelOpen: true,
+          isAccessibilityEnabled: false,
+        },
+      })
+      render(<Toolbar />)
+
+      expect(screen.getByLabelText('Exit Focus Mode')).toHaveAttribute(
+        'data-active',
+        'true'
+      )
+    })
+
     // The theme switcher has no on/off state, so it never carries one.
     it('leaves the theme switcher without an active state', () => {
       render(<Toolbar />)
@@ -133,6 +250,7 @@ describe('Toolbar', () => {
       const expected = [
         ['Toggle Component List', 's'],
         ['Toggle Controls Panel', 'p'],
+        ['Enter Focus Mode', 'f'],
         ['Toggle Theme', 't'],
         ['Enable Accessibility Check', 'a'],
       ]
@@ -161,6 +279,16 @@ describe('Toolbar', () => {
       await userEvent.keyboard('p')
 
       expect(useUIStore.getState().isPanelOpen).toBe(false)
+    })
+
+    it('enters focus mode on f, and leaves it on f', async () => {
+      render(<Toolbar />)
+
+      await userEvent.keyboard('f')
+      expect(useUIStore.getState().isShelfOpen).toBe(false)
+
+      await userEvent.keyboard('f')
+      expect(useUIStore.getState().isShelfOpen).toBe(true)
     })
 
     it('toggles the theme on t', async () => {

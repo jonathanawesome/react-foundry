@@ -11,6 +11,8 @@ export const TOOLBAR_SHORTCUTS = {
   panel: 'p',
   theme: 't',
   accessibility: 'a',
+  focus: 'f',
+  open: 'o',
 } as const
 
 export type ToolbarShortcut = keyof typeof TOOLBAR_SHORTCUTS

@@ -30,6 +30,80 @@ describe('Preview', () => {
     expect(screen.getByText('Hello')).toBeInTheDocument()
   })
 
+  describe('the canvas layout', () => {
+    it('centers a preview that does not ask for a layout', async () => {
+      const { container } = await renderWithRouter(
+        <Preview
+          preview={createPreview(() => (
+            <p>Hello</p>
+          ))}
+        />
+      )
+
+      expect(container.querySelector('[data-foundry-canvas]')).toHaveAttribute(
+        'data-layout',
+        'centered'
+      )
+    })
+
+    it('gives a fullscreen preview the whole pane', async () => {
+      const { container } = await renderWithRouter(
+        <Preview
+          preview={createPreview({ layout: 'fullscreen', render: () => <p>Hello</p> })}
+        />
+      )
+
+      expect(container.querySelector('[data-foundry-canvas]')).toHaveAttribute(
+        'data-layout',
+        'fullscreen'
+      )
+    })
+
+    // The fallback chrome shares the pane with an empty canvas, which must stay collapsed.
+    it('centers the canvas when nothing is selected', async () => {
+      const { container } = await renderWithRouter(<Preview preview={null} />)
+
+      expect(container.querySelector('[data-foundry-canvas]')).toHaveAttribute(
+        'data-layout',
+        'centered'
+      )
+    })
+  })
+
+  describe('with no chrome', () => {
+    const Hello = createPreview(() => <p>Hello</p>)
+    const checker = (container: HTMLElement) => container.querySelector('[data-open]')
+
+    it('still renders the preview', async () => {
+      await renderWithRouter(<Preview preview={Hello} />, '/Forms/Button?_chrome=false')
+
+      expect(screen.getByText('Hello')).toBeInTheDocument()
+    })
+
+    // There is no toolbar to turn it off from, so stored state must not bring it up.
+    it('keeps the accessibility panel closed even when the check is on', async () => {
+      useUIStore.setState({ isAccessibilityEnabled: true })
+
+      const { container } = await renderWithRouter(
+        <Preview preview={Hello} />,
+        '/Forms/Button?_chrome=false'
+      )
+
+      expect(checker(container)).toHaveAttribute('data-open', 'false')
+    })
+
+    it('leaves the accessibility panel alone when the param is absent', async () => {
+      useUIStore.setState({ isAccessibilityEnabled: true })
+
+      const { container } = await renderWithRouter(
+        <Preview preview={Hello} />,
+        '/Forms/Button'
+      )
+
+      expect(checker(container)).toHaveAttribute('data-open', 'true')
+    })
+  })
+
   it('renders the empty state when nothing is selected', async () => {
     await renderWithRouter(<Preview preview={null} />)
 

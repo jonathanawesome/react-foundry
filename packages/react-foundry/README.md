@@ -70,10 +70,12 @@ Each one has a keyboard shortcut, and hovering or focusing a button names both.
 
 | Control | Key | What it does |
 | --- | --- | --- |
+| Focus mode | <kbd>F</kbd> | Hides the shelf, the props panel and the accessibility panel at once, leaving the canvas the whole window. Press it again to put back exactly what was showing. Toggling any one of the three yourself leaves focus mode and keeps that change. While it is on, the toolbar shrinks to this one dimmed button so it covers as little of the preview as it can, and opens back up on hover or when a control inside it has keyboard focus |
 | Component list | <kbd>S</kbd> | Shows or hides the shelf, the navigation tree down the left |
 | Controls panel | <kbd>P</kbd> | Shows or hides the props panel |
 | Theme | <kbd>T</kbd> | Flips between light and dark. On `system`, it flips away from whatever the system resolved to, since that is the theme you are actually looking at |
 | Accessibility check | <kbd>A</kbd> | Turns the [axe-core panel](#accessibility) on or off |
+| Open in new tab | <kbd>O</kbd> | Opens the current preview [on its own](#previews-without-the-chrome) in a new tab, with its control values. Disabled when no preview is selected |
 
 The shortcuts are bare letters, with no modifier. The obvious chords are already taken by
 browsers — <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>T</kbd> reopens a tab, <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>P</kbd>
@@ -84,7 +86,7 @@ keystroke is ignored when it lands on an input, a textarea, a select or a rich t
 on the canvas, when any of ctrl, cmd or alt is held, or when something closer to the
 keystroke has already handled it.
 
-Shelf and panel state persists across reloads, which matters more than it sounds: editing a
+Shelf, panel and focus mode state persists across reloads, which matters more than it sounds: editing a
 preview file reloads the page, and collapsing the whole layout on every save would be worse
 than the edit is worth.
 
@@ -409,7 +411,61 @@ The rules:
 - **Labels come from export names**, de-camelCased: `AllSizes` becomes `All Sizes`. Pass `label` to override.
 - **Order is what you wrote.** Previews appear in source order, sections in config order. Nothing is sorted behind your back.
 - **URLs use the export name, never the label.** `AllSizes` lives at `/Forms/Button/AllSizes` whatever you label it, so rewording a label never breaks a link.
+- **A page gets the whole canvas with `layout: 'fullscreen'`.** See [Full-screen previews](#full-screen-previews).
 - **`render` is a component.** Foundry mounts it rather than calling it, so hooks work inside it in both forms, controls or not, and a controlled component's value can live right there with no wrapper component extracted to hold it. React keys that state on `render`'s identity, which is stable when it is written as a literal in a module-level `createPreview` call, as above. Do not build previews in a factory that runs during render and recreates `render` each time: every pass would be a new component to React, remounted with its state gone.
+
+### Full-screen previews
+
+By default a preview sits centered in a padded canvas at its own size, which suits a
+component. A page or an app shell wants the opposite, so the options form takes a `layout`:
+
+```tsx
+export const Dashboard = createPreview({
+  layout: 'fullscreen',
+  render: () => <DashboardPage />,
+})
+```
+
+The padding goes, and the element `render` returns is stretched to the canvas's width and
+to at least its height. A page taller than the canvas scrolls inside it.
+
+Two things to know:
+
+- **The canvas is not the window.** It is the space between the shelf and the controls
+  panel, so `100vw`, `100vh`, `position: fixed` and media queries inside a preview still
+  answer to the browser window. Size a full-screen preview with `100%` or `min-height: 100%`
+  rather than viewport units, or look at it [without the chrome](#previews-without-the-chrome),
+  where the canvas is the window.
+- **Only the outermost element is stretched.** If your `foundry.providers.tsx` renders a
+  wrapper element, that wrapper is what fills the canvas, and it needs to pass the size on
+  (`display: contents` on the wrapper is the simplest way).
+
+### Previews without the chrome
+
+Add `_chrome=false` to a preview's URL and foundry renders the preview alone: no shelf, no
+controls panel, no toolbar, no accessibility panel.
+
+```
+/Pages/Dashboard?_chrome=false
+```
+
+The toolbar's **Open in new tab** button (<kbd>O</kbd>) builds that link for the preview
+you are on and opens it.
+
+With nothing beside it, the canvas is the browser window. That makes this the place to
+check anything that answers to the viewport: `100vw` and `100vh`, `position: fixed`, and
+media queries all behave as they will in your app, which they cannot while the shelf and
+panel take part of the window. It pairs with `layout: 'fullscreen'`, though it works for any
+preview.
+
+- **Control values come along.** They live in the URL, so the link shows the preview in the
+  state you left it. There is no panel there to change them; edit the URL, or go back.
+- **Your Provider and foundry's theme still apply**, so it renders in the same context and
+  mode as in the full environment.
+- **It is a link like any other**, so it can be shared.
+
+`_chrome` is reserved, like [`_highlight`](#linking-to-part-of-a-preview): do not give a
+control that name.
 
 ### How discovery reads your files
 
