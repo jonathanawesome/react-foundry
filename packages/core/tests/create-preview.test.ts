@@ -74,6 +74,19 @@ describe('createPreview', () => {
     expect(preview.label).toBeUndefined()
   })
 
+  it('exposes the layout from the options form', () => {
+    const preview = createPreview({ layout: 'fullscreen', render: () => element })
+
+    expect(preview.layout).toBe('fullscreen')
+  })
+
+  it.each([
+    ['the bare form', () => createPreview(() => element)],
+    ['an options form that omits it', () => createPreview({ render: () => element })],
+  ])('leaves the layout undefined for %s, so the canvas centers it', (_label, make) => {
+    expect(make().layout).toBeUndefined()
+  })
+
   it('exposes the controls schema from the options form', () => {
     const controls: ControlSchema = {
       variant: { type: 'select', options: ['a', 'b'] },

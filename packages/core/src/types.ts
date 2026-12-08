@@ -730,9 +730,20 @@ export type DeriveNarrowing<O, G, R> = ControlOptions<O> &
  */
 export type RenderFn = (values?: ControlValues) => ReactNode
 
+/**
+ * How the canvas places a preview.
+ *
+ * `'centered'` is for a component: it sits in the middle of a padded pane at its own
+ * size. `'fullscreen'` is for a page or an app shell: the padding goes and the preview
+ * is stretched to the pane's edges, so it lays out the way it would in a browser window.
+ */
+export type PreviewLayout = 'centered' | 'fullscreen'
+
 export interface PreviewOptions {
   /** Overrides the label derived from the export name. */
   label?: string
+  /** How the canvas places the preview. Defaults to `'centered'`. */
+  layout?: PreviewLayout
   /** Editable controls, drawn in the props panel and fed to `render`. */
   controls?: ControlSchema
   render: RenderFn
@@ -753,6 +764,7 @@ export interface PreviewOptions {
 export type Preview = ((props?: { controlValues?: ControlValues }) => ReactNode) & {
   [PREVIEW]: true
   label?: string
+  layout?: PreviewLayout
   controls?: ControlSchema
   render: (values: never) => ReactNode
 }

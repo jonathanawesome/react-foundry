@@ -409,7 +409,33 @@ The rules:
 - **Labels come from export names**, de-camelCased: `AllSizes` becomes `All Sizes`. Pass `label` to override.
 - **Order is what you wrote.** Previews appear in source order, sections in config order. Nothing is sorted behind your back.
 - **URLs use the export name, never the label.** `AllSizes` lives at `/Forms/Button/AllSizes` whatever you label it, so rewording a label never breaks a link.
+- **A page gets the whole canvas with `layout: 'fullscreen'`.** See [Full-screen previews](#full-screen-previews).
 - **`render` is a component.** Foundry mounts it rather than calling it, so hooks work inside it in both forms, controls or not, and a controlled component's value can live right there with no wrapper component extracted to hold it. React keys that state on `render`'s identity, which is stable when it is written as a literal in a module-level `createPreview` call, as above. Do not build previews in a factory that runs during render and recreates `render` each time: every pass would be a new component to React, remounted with its state gone.
+
+### Full-screen previews
+
+By default a preview sits centered in a padded canvas at its own size, which suits a
+component. A page or an app shell wants the opposite, so the options form takes a `layout`:
+
+```tsx
+export const Dashboard = createPreview({
+  layout: 'fullscreen',
+  render: () => <DashboardPage />,
+})
+```
+
+The padding goes, and the element `render` returns is stretched to the canvas's width and
+to at least its height. A page taller than the canvas scrolls inside it.
+
+Two things to know:
+
+- **The canvas is not the window.** It is the space between the shelf and the controls
+  panel, so `100vw`, `100vh`, `position: fixed` and media queries inside a preview still
+  answer to the browser window. Size a full-screen preview with `100%` or `min-height: 100%`
+  rather than viewport units.
+- **Only the outermost element is stretched.** If your `foundry.providers.tsx` renders a
+  wrapper element, that wrapper is what fills the canvas, and it needs to pass the size on
+  (`display: contents` on the wrapper is the simplest way).
 
 ### How discovery reads your files
 

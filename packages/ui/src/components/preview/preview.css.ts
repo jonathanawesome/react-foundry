@@ -29,6 +29,24 @@ export const previewStyles = {
     overflow: 'auto',
 
     selectors: {
+      // A preview that asked for the whole pane: a page, or an app shell.
+      //
+      // Grid rather than the flex above, because a grid item stretches on both axes with
+      // no styles of its own, and the item here is the consumer's element, which foundry
+      // does not style. In a flex row it would stretch in height only and keep its
+      // shrink-to-fit width.
+      //
+      // The column is `minmax(0, 1fr)` so it is exactly the pane's width however wide the
+      // content is; a bare `1fr` floors at the content's minimum and would grow past it.
+      // The row is left as `1fr` on purpose: it starts at the pane's height and does grow
+      // with a taller page, which is what makes the pane scroll.
+      '&[data-layout="fullscreen"]': {
+        padding: 0,
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 1fr)',
+        gridAutoRows: '1fr',
+      },
+
       // The canvas mounts on every surface so the consumer's Provider stays mounted,
       // but with nothing to show it must take no room: the fallback chrome beside it
       // occupies the pane instead.

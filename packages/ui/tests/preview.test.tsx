@@ -30,6 +30,46 @@ describe('Preview', () => {
     expect(screen.getByText('Hello')).toBeInTheDocument()
   })
 
+  describe('the canvas layout', () => {
+    it('centers a preview that does not ask for a layout', async () => {
+      const { container } = await renderWithRouter(
+        <Preview
+          preview={createPreview(() => (
+            <p>Hello</p>
+          ))}
+        />
+      )
+
+      expect(container.querySelector('[data-foundry-canvas]')).toHaveAttribute(
+        'data-layout',
+        'centered'
+      )
+    })
+
+    it('gives a fullscreen preview the whole pane', async () => {
+      const { container } = await renderWithRouter(
+        <Preview
+          preview={createPreview({ layout: 'fullscreen', render: () => <p>Hello</p> })}
+        />
+      )
+
+      expect(container.querySelector('[data-foundry-canvas]')).toHaveAttribute(
+        'data-layout',
+        'fullscreen'
+      )
+    })
+
+    // The fallback chrome shares the pane with an empty canvas, which must stay collapsed.
+    it('centers the canvas when nothing is selected', async () => {
+      const { container } = await renderWithRouter(<Preview preview={null} />)
+
+      expect(container.querySelector('[data-foundry-canvas]')).toHaveAttribute(
+        'data-layout',
+        'centered'
+      )
+    })
+  })
+
   it('renders the empty state when nothing is selected', async () => {
     await renderWithRouter(<Preview preview={null} />)
 

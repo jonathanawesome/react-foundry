@@ -8,6 +8,7 @@ import {
   type NoExtraControls,
   PREVIEW,
   type Preview,
+  type PreviewLayout,
   type RenderFn,
 } from './types'
 
@@ -125,6 +126,16 @@ export function controlsFor<
  * render and recreates `render` each time: React would see a new component type
  * on every pass and remount it, losing the state inside.
  *
+ * A preview of a page or an app shell can take the whole canvas, with no padding
+ * around it and nothing centering it:
+ *
+ * ```tsx
+ * export const Dashboard = createPreview({
+ *   layout: 'fullscreen',
+ *   render: () => <DashboardPage />,
+ * })
+ * ```
+ *
  * Exports that are not wrapped are ignored, so a `.preview.tsx` file can also
  * export helpers and fixtures without them showing up in the nav.
  */
@@ -134,6 +145,7 @@ export function createPreview(render: RenderFn): Preview
 // typo is a compile error.
 export function createPreview<const S extends ControlSchema>(options: {
   label?: string
+  layout?: PreviewLayout
   controls?: S
   render: (values: ControlValues<S>) => ReactNode
 }): Preview
@@ -142,8 +154,13 @@ export function createPreview<const S extends ControlSchema>(options: {
 export function createPreview(
   input:
     | RenderFn
-    // oxlint-disable-next-line typescript/no-explicit-any -- widened to cover both overloads
-    | { label?: string; controls?: ControlSchema; render: (values: any) => ReactNode }
+    | {
+        label?: string
+        layout?: PreviewLayout
+        controls?: ControlSchema
+        // oxlint-disable-next-line typescript/no-explicit-any -- widened to cover both overloads
+        render: (values: any) => ReactNode
+      }
 ): Preview {
   const isBare = typeof input === 'function'
   const render = isBare ? input : input.render
@@ -176,6 +193,7 @@ export function createPreview(
 
   preview[PREVIEW] = true
   preview.label = isBare ? undefined : input.label
+  preview.layout = isBare ? undefined : input.layout
   preview.controls = isBare ? undefined : input.controls
 
   // Exposed for the dev server. The refresh transform registers a function passed

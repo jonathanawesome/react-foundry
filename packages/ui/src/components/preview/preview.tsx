@@ -181,6 +181,7 @@ export function Preview({
         ref={previewPaneRef}
         data-foundry-canvas
         data-empty={Component === null}
+        data-layout={preview?.layout ?? 'centered'}
       >
         <Provider theme={theme}>
           {Component ? <Component controlValues={controlValues} /> : null}
