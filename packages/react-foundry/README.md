@@ -75,6 +75,7 @@ Each one has a keyboard shortcut, and hovering or focusing a button names both.
 | Controls panel | <kbd>P</kbd> | Shows or hides the props panel |
 | Theme | <kbd>T</kbd> | Flips between light and dark. On `system`, it flips away from whatever the system resolved to, since that is the theme you are actually looking at |
 | Accessibility check | <kbd>A</kbd> | Turns the [axe-core panel](#accessibility) on or off |
+| Open in new tab | <kbd>O</kbd> | Opens the current preview [on its own](#previews-without-the-chrome) in a new tab, with its control values. Disabled when no preview is selected |
 
 The shortcuts are bare letters, with no modifier. The obvious chords are already taken by
 browsers — <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>T</kbd> reopens a tab, <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>P</kbd>
@@ -433,10 +434,38 @@ Two things to know:
 - **The canvas is not the window.** It is the space between the shelf and the controls
   panel, so `100vw`, `100vh`, `position: fixed` and media queries inside a preview still
   answer to the browser window. Size a full-screen preview with `100%` or `min-height: 100%`
-  rather than viewport units.
+  rather than viewport units, or look at it [without the chrome](#previews-without-the-chrome),
+  where the canvas is the window.
 - **Only the outermost element is stretched.** If your `foundry.providers.tsx` renders a
   wrapper element, that wrapper is what fills the canvas, and it needs to pass the size on
   (`display: contents` on the wrapper is the simplest way).
+
+### Previews without the chrome
+
+Add `_chrome=false` to a preview's URL and foundry renders the preview alone: no shelf, no
+controls panel, no toolbar, no accessibility panel.
+
+```
+/Pages/Dashboard?_chrome=false
+```
+
+The toolbar's **Open in new tab** button (<kbd>O</kbd>) builds that link for the preview
+you are on and opens it.
+
+With nothing beside it, the canvas is the browser window. That makes this the place to
+check anything that answers to the viewport: `100vw` and `100vh`, `position: fixed`, and
+media queries all behave as they will in your app, which they cannot while the shelf and
+panel take part of the window. It pairs with `layout: 'fullscreen'`, though it works for any
+preview.
+
+- **Control values come along.** They live in the URL, so the link shows the preview in the
+  state you left it. There is no panel there to change them; edit the URL, or go back.
+- **Your Provider and foundry's theme still apply**, so it renders in the same context and
+  mode as in the full environment.
+- **It is a link like any other**, so it can be shared.
+
+`_chrome` is reserved, like [`_highlight`](#linking-to-part-of-a-preview): do not give a
+control that name.
 
 ### How discovery reads your files
 

@@ -32,6 +32,15 @@ describe('Layout', () => {
     expect(container.firstElementChild).toHaveAttribute('data-panel-open', 'true')
   })
 
+  // Nothing is mounted to fill a gutter, so none may be reserved, even though the
+  // store still says both are open.
+  it('reserves no room for either when chromeless', () => {
+    const { container } = render(<Layout chromeless>content</Layout>)
+
+    expect(container.firstElementChild).toHaveAttribute('data-shelf-open', 'false')
+    expect(container.firstElementChild).toHaveAttribute('data-panel-open', 'false')
+  })
+
   it('drops the panel marker when the panel is closed', () => {
     useUIStore.setState({ isPanelOpen: false })
 

@@ -1,4 +1,5 @@
 import {
+  ArrowSquareOutIcon as ArrowSquareOut,
   ArrowsClockwiseIcon as ArrowsClockwise,
   ArrowsInLineVerticalIcon as ArrowsInLineVertical,
   CaretRightIcon as CaretRight,
@@ -18,6 +19,7 @@ import {
 } from '@phosphor-icons/react'
 
 export const IconMap = {
+  ArrowSquareOut,
   ArrowsClockwise,
   ArrowsInLineVertical,
   CaretRight,

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Toolbar } from '../src/components/toolbar/toolbar'
 import { useUIStore } from '../src/state'
@@ -83,6 +83,70 @@ describe('Toolbar', () => {
       expect(container.firstElementChild?.firstElementChild).toContainElement(
         screen.getByLabelText('Enter Focus Mode')
       )
+    })
+  })
+
+  describe('opening the preview in a new tab', () => {
+    const open = vi.fn()
+
+    beforeEach(() => {
+      open.mockClear()
+      vi.stubGlobal('open', open)
+      window.history.replaceState(null, '', '/Forms/Button?variant=danger')
+    })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      window.history.replaceState(null, '', '/')
+    })
+
+    const opened = () => new URL(open.mock.calls[0]![0] as string)
+
+    it('opens the current URL without chrome, keeping its control values', async () => {
+      render(<Toolbar hasPreview />)
+      await userEvent.click(screen.getByLabelText('Open Preview in New Tab'))
+
+      expect(open).toHaveBeenCalledTimes(1)
+      expect(opened().pathname).toBe('/Forms/Button')
+      expect(opened().searchParams.get('_chrome')).toBe('false')
+      expect(opened().searchParams.get('variant')).toBe('danger')
+    })
+
+    // A new tab, and one that cannot reach back into this one.
+    it('opens a new tab with no opener', async () => {
+      render(<Toolbar hasPreview />)
+      await userEvent.click(screen.getByLabelText('Open Preview in New Tab'))
+
+      expect(open).toHaveBeenCalledWith(expect.any(String), '_blank', 'noopener')
+    })
+
+    it('opens on o', async () => {
+      render(<Toolbar hasPreview />)
+      await userEvent.keyboard('o')
+
+      expect(opened().searchParams.get('_chrome')).toBe('false')
+    })
+
+    it('is disabled with no preview on the canvas', () => {
+      render(<Toolbar />)
+
+      expect(screen.getByLabelText('Open Preview in New Tab')).toBeDisabled()
+    })
+
+    // The shortcut does not go through the button, so `disabled` alone would not stop it.
+    it('ignores o with no preview on the canvas', async () => {
+      render(<Toolbar />)
+      await userEvent.keyboard('o')
+
+      expect(open).not.toHaveBeenCalled()
+    })
+
+    it('names itself and its shortcut on hover', async () => {
+      render(<Toolbar hasPreview />)
+      await userEvent.hover(screen.getByLabelText('Open Preview in New Tab'))
+
+      expect(screen.getByText('Open Preview in New Tab')).toBeInTheDocument()
+      expect(screen.getByText('o').tagName).toBe('KBD')
     })
   })
 

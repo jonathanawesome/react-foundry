@@ -8,6 +8,7 @@ import {
   PropsPanel,
   Shelf,
   Toolbar,
+  useIsChromeless,
   useMatch,
 } from '@react-foundry/ui'
 import { useEffect } from 'react'
@@ -42,9 +43,30 @@ function RootComponent() {
     select: (match) => match.loaderData?.docs,
   })
 
+  // Selected as a boolean, so moving between previews does not re-render the shell.
+  const hasPreview = useMatch({
+    from: '/$',
+    shouldThrow: false,
+    select: (match) => Boolean(match.loaderData?.component),
+  })
+
+  const isChromeless = useIsChromeless()
+
   useEffect(() => {
     document.title = foundryTitle || 'React Foundry'
   })
+
+  // `?_chrome=false` renders the canvas alone, the size of the window. The ThemeProvider
+  // stays, so the preview still gets foundry's mode and the consumer's Provider tracks it.
+  if (isChromeless) {
+    return (
+      <ThemeProvider>
+        <Layout chromeless>
+          <Outlet />
+        </Layout>
+      </ThemeProvider>
+    )
+  }
 
   return (
     <ThemeProvider>
@@ -52,7 +74,7 @@ function RootComponent() {
         <Shelf nav={nav} />
         <Outlet />
         <PropsPanel controls={controls} docs={docs} />
-        <Toolbar />
+        <Toolbar hasPreview={hasPreview ?? false} />
       </Layout>
     </ThemeProvider>
   )

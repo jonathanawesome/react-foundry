@@ -15,6 +15,8 @@ export interface IconButtonProps {
   title: string
   /** Fills the button to show a toggle is on. */
   active?: boolean
+  /** For an action with nothing to act on yet, such as opening a preview when none is selected. */
+  disabled?: boolean
   /** For a button that discloses a region: whether that region is open. */
   'aria-expanded'?: boolean
   /**
@@ -52,6 +54,7 @@ export function IconButton({
   onClick,
   title,
   active,
+  disabled,
   'aria-expanded': expanded,
   className,
   nativeTooltip = true,
@@ -68,6 +71,7 @@ export function IconButton({
       type="button"
       className={className ? `${base} ${className}` : base}
       onClick={onClick}
+      disabled={disabled}
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
       onFocus={onFocus}
