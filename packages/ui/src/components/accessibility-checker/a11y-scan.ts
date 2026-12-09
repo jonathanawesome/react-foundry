@@ -41,3 +41,26 @@ export function resolveTarget(
     return null
   }
 }
+
+/**
+ * Why axe could not reach a verdict on a node, one entry per distinct reason.
+ *
+ * `failureSummary` carries the same reasons, but wrapped in axe's failure template:
+ * "Fix any of the following: Element's background color could not be determined...".
+ * That reads as an instruction, and for an unchecked node there is nothing to fix,
+ * only something axe could not see. The reasons themselves are the check messages the
+ * summary was built from, so they are read from there.
+ *
+ * Falls back to the summary when no check carries a message, so a node never renders
+ * with nothing under it.
+ */
+export function uncheckedReasons(node: NodeResult): string[] {
+  const messages = [...node.any, ...node.all, ...node.none]
+    .map((check) => check.message?.trim())
+    .filter((message): message is string => Boolean(message))
+
+  const reasons = [...new Set(messages)]
+  if (reasons.length > 0) return reasons
+
+  return node.failureSummary ? [node.failureSummary] : []
+}

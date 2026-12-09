@@ -5,8 +5,12 @@ import userEvent from '@testing-library/user-event'
 import { useRef } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { AccessibilityChecker } from '../src/components/accessibility-checker/accessibility-checker'
+import {
+  AccessibilityChecker,
+  RECHECK_SHORTCUT,
+} from '../src/components/accessibility-checker/accessibility-checker'
 import { Preview } from '../src/components/preview/preview'
+import { TOOLBAR_SHORTCUTS } from '../src/components/toolbar/toolbar-shortcuts'
 import { useUIStore } from '../src/state'
 import { renderWithRouter } from './test-utils'
 
@@ -194,8 +198,9 @@ function Checker({
 const collapse = () => userEvent.click(screen.getByRole('button', { expanded: true }))
 const expand = () => userEvent.click(screen.getByRole('button', { expanded: false }))
 
-// axe's third bucket. Contrast lands here whenever the element is off screen, which on a
-// tall preview is most of it, so dropping it would let a thin report look like a clean one.
+// axe's third bucket: rules it ran but could not reach a verdict on, such as contrast for
+// text over an image. Dropping it would let a thin report look like a clean one. Off-screen
+// contrast is not in here: axe excludes those elements before the rule runs.
 describe('incomplete results', () => {
   const rule = (id: string, selector: string) => ({
     id,
@@ -221,6 +226,44 @@ describe('incomplete results', () => {
       await screen.findByText('Could not be checked', {}, { timeout: 3000 })
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: LOCATE })).toBeInTheDocument()
+  })
+
+  // axe wraps every reason in "Fix any of the following", which is wrong for a node it
+  // never reached a verdict on: there is nothing to fix, only something it could not see.
+  it('gives each node its reason, without the failure template', async () => {
+    const reason =
+      "Element's background color could not be determined because it is overlapped by another element"
+    const unchecked = rule('color-contrast', '.first')
+    unchecked.nodes = [
+      {
+        ...node(['.first']),
+        any: [{ id: 'color-contrast', message: reason }] as never[],
+        failureSummary: `Fix any of the following:\n  ${reason}`,
+      },
+    ]
+    run.mockResolvedValue({ violations: [], incomplete: [unchecked] })
+    render(<Checker />)
+
+    expect(await screen.findByText(reason, {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(screen.queryByText(/Fix any of the following/)).not.toBeInTheDocument()
+  })
+
+  // The note once blamed off-screen elements, which axe never puts in this bucket: it
+  // excludes them before the rule runs. The scroll note covers those instead.
+  it('explains the bucket without blaming off-screen elements', async () => {
+    run.mockResolvedValue({
+      violations: [],
+      incomplete: [rule('color-contrast', '.first')],
+    })
+    render(<Checker />)
+
+    const note = await screen.findByText(
+      /could not reach a verdict/,
+      {},
+      { timeout: 3000 }
+    )
+    expect(note).toHaveTextContent(/overlaps it/)
+    expect(note).not.toHaveTextContent(/off screen|into view/)
   })
 
   // "Passed" beside results axe never reached a verdict on would overstate the scan.
@@ -348,5 +391,71 @@ describe('scan triggers', () => {
 
     const count = screen.getByText(/1 issue/)
     expect(count.closest('[data-stale]')).toHaveAttribute('data-stale', 'false')
+  })
+})
+
+describe('re-running from the keyboard', () => {
+  beforeEach(() => {
+    run.mockReset()
+    run.mockResolvedValue({ violations: [], incomplete: [] })
+  })
+
+  const Harness = ({ isEnabled = true }: { isEnabled?: boolean }) => {
+    const ref = useRef<HTMLDivElement>(null)
+    return (
+      <>
+        <div ref={ref}>
+          <input aria-label="a preview's own field" />
+        </div>
+        <AccessibilityChecker targetRef={ref} isEnabled={isEnabled} />
+      </>
+    )
+  }
+
+  /** Waits out the scan the checker queues on mount, so later calls are the key's. */
+  async function renderSettled(isEnabled = true) {
+    render(<Harness isEnabled={isEnabled} />)
+    if (isEnabled) {
+      await waitFor(() => expect(run).toHaveBeenCalledTimes(1), { timeout: 3000 })
+    }
+    run.mockClear()
+  }
+
+  // The point of the key: the pointer stays where it is, so a state it is holding
+  // open is still on the canvas when axe reads it.
+  it('scans again on r, without the pointer leaving the preview', async () => {
+    await renderSettled()
+    await userEvent.keyboard(RECHECK_SHORTCUT)
+
+    await waitFor(() => expect(run).toHaveBeenCalledTimes(1))
+  })
+
+  it('leaves r alone while the checker is off', async () => {
+    await renderSettled(false)
+    await userEvent.keyboard(RECHECK_SHORTCUT)
+
+    expect(run).not.toHaveBeenCalled()
+  })
+
+  it('leaves an r typed into the preview alone', async () => {
+    await renderSettled()
+    await userEvent.type(screen.getByLabelText("a preview's own field"), 'rr')
+
+    expect(screen.getByLabelText("a preview's own field")).toHaveValue('rr')
+    expect(run).not.toHaveBeenCalled()
+  })
+
+  it('names the shortcut on the button', async () => {
+    await renderSettled()
+    await userEvent.hover(
+      screen.getByRole('button', { name: 'Re-run accessibility check' })
+    )
+
+    expect(screen.getByText(RECHECK_SHORTCUT).tagName).toBe('KBD')
+  })
+
+  // Both listeners sit on the window, so a shared key would fire both.
+  it('does not share a key with the toolbar', () => {
+    expect(Object.values(TOOLBAR_SHORTCUTS)).not.toContain(RECHECK_SHORTCUT)
   })
 })

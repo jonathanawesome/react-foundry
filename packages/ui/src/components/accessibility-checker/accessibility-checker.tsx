@@ -1,11 +1,13 @@
 import { chromeSurfaceProps, ThemeContext } from '@react-foundry/style'
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
+
+import { useKeyShortcuts } from '../../key-shortcuts'
 import { Badge, type BadgeTone } from '../badge/badge'
 import { IconButton } from '../icon-button/icon-button'
 import { Icon } from '../icon/icon'
 import { Scrollable } from '../scrollable/scrollable'
 import { Tooltip } from '../tooltip/tooltip'
-import { resolveTarget, selectorOf, type Violation } from './a11y-scan'
+import { resolveTarget, selectorOf, uncheckedReasons, type Violation } from './a11y-scan'
 import { accessibilityCheckerStyles } from './accessibility-checker.css'
 
 interface AccessibilityCheckerProps {
@@ -24,6 +26,15 @@ interface AccessibilityCheckerProps {
   scanKey?: unknown
 }
 
+/**
+ * Re-runs the check from the keyboard.
+ *
+ * The button cannot reach a state the pointer is holding open: a tooltip or a hover
+ * card closes the moment the pointer leaves for the button. A key leaves the pointer
+ * where it is, so what the hover revealed is still there when axe reads the canvas.
+ */
+export const RECHECK_SHORTCUT = 'r'
+
 /** Long enough for a preview to settle after a navigation or a control change. */
 const SCAN_DEBOUNCE_MS = 500
 
@@ -36,10 +47,22 @@ interface RuleGroupProps {
   onPin?: (target: HTMLElement | null) => void
   onHover?: (target: HTMLElement | null) => void
   pinnedTarget: HTMLElement | null
+  /**
+   * The rule comes from axe's incomplete bucket, so each node says why it could not be
+   * checked rather than what to fix. See {@link uncheckedReasons}.
+   */
+  unchecked?: boolean
 }
 
 /** One axe rule and every node that tripped it, collapsed until opened. */
-function RuleGroup({ rule, targetRef, onPin, onHover, pinnedTarget }: RuleGroupProps) {
+function RuleGroup({
+  rule,
+  targetRef,
+  onPin,
+  onHover,
+  pinnedTarget,
+  unchecked = false,
+}: RuleGroupProps) {
   return (
     <details className={accessibilityCheckerStyles.violation}>
       <summary className={accessibilityCheckerStyles.violationSummary}>
@@ -89,7 +112,9 @@ function RuleGroup({ rule, targetRef, onPin, onHover, pinnedTarget }: RuleGroupP
                   )}
                 </div>
                 <div className={accessibilityCheckerStyles.nodeMessage}>
-                  {node.failureSummary}
+                  {unchecked
+                    ? uncheckedReasons(node).map((reason) => <p key={reason}>{reason}</p>)
+                    : node.failureSummary}
                 </div>
               </div>
             )
@@ -224,6 +249,11 @@ export function AccessibilityChecker({
     return () => clearTimeout(timeout)
   }, [isEnabled, isExpanded, scanKey, resolvedTheme, runAccessibilityCheck])
 
+  // Bound only while the checker is on, so `r` is not swallowed for nothing when it is off.
+  useKeyShortcuts({
+    [RECHECK_SHORTCUT]: isEnabled ? () => void runAccessibilityCheck() : undefined,
+  })
+
   const countNodes = (rules: Violation[]) =>
     rules.reduce((sum, rule) => sum + rule.nodes.length, 0)
 
@@ -285,7 +315,7 @@ export function AccessibilityChecker({
           </span>
         </button>
 
-        <Tooltip label="Re-run accessibility check">
+        <Tooltip label="Re-run accessibility check" shortcut={RECHECK_SHORTCUT}>
           <IconButton
             icon="ArrowsClockwise"
             spin={isScanning}
@@ -342,14 +372,16 @@ export function AccessibilityChecker({
                 Could not be checked
               </h3>
               <p className={accessibilityCheckerStyles.sectionNote}>
-                axe ran these rules but could not reach a verdict. Contrast lands here
-                when an element is off screen, because the background color is sampled by
-                hit-testing the point it sits at. Scroll it into view and re-run.
+                axe ran these rules but could not reach a verdict. For contrast that
+                usually means it could not tell what color sits behind the text: another
+                element overlaps it, or the background is an image or a gradient. Each
+                element below gives its reason, and needs checking by eye.
               </p>
               {incomplete.map((rule) => (
                 <RuleGroup
                   key={rule.id}
                   rule={rule}
+                  unchecked
                   targetRef={targetRef}
                   onPin={onPin}
                   onHover={onHover}
