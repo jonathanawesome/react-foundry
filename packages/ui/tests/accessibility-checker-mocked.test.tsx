@@ -198,8 +198,9 @@ function Checker({
 const collapse = () => userEvent.click(screen.getByRole('button', { expanded: true }))
 const expand = () => userEvent.click(screen.getByRole('button', { expanded: false }))
 
-// axe's third bucket. Contrast lands here whenever the element is off screen, which on a
-// tall preview is most of it, so dropping it would let a thin report look like a clean one.
+// axe's third bucket: rules it ran but could not reach a verdict on, such as contrast for
+// text over an image. Dropping it would let a thin report look like a clean one. Off-screen
+// contrast is not in here: axe excludes those elements before the rule runs.
 describe('incomplete results', () => {
   const rule = (id: string, selector: string) => ({
     id,
@@ -245,6 +246,24 @@ describe('incomplete results', () => {
 
     expect(await screen.findByText(reason, {}, { timeout: 3000 })).toBeInTheDocument()
     expect(screen.queryByText(/Fix any of the following/)).not.toBeInTheDocument()
+  })
+
+  // The note once blamed off-screen elements, which axe never puts in this bucket: it
+  // excludes them before the rule runs. The scroll note covers those instead.
+  it('explains the bucket without blaming off-screen elements', async () => {
+    run.mockResolvedValue({
+      violations: [],
+      incomplete: [rule('color-contrast', '.first')],
+    })
+    render(<Checker />)
+
+    const note = await screen.findByText(
+      /could not reach a verdict/,
+      {},
+      { timeout: 3000 }
+    )
+    expect(note).toHaveTextContent(/overlaps it/)
+    expect(note).not.toHaveTextContent(/off screen|into view/)
   })
 
   // "Passed" beside results axe never reached a verdict on would overstate the scan.

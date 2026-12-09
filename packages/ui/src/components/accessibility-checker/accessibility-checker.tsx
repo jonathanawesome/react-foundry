@@ -372,9 +372,10 @@ export function AccessibilityChecker({
                 Could not be checked
               </h3>
               <p className={accessibilityCheckerStyles.sectionNote}>
-                axe ran these rules but could not reach a verdict. Contrast lands here
-                when an element is off screen, because the background color is sampled by
-                hit-testing the point it sits at. Scroll it into view and re-run.
+                axe ran these rules but could not reach a verdict. For contrast that
+                usually means it could not tell what color sits behind the text: another
+                element overlaps it, or the background is an image or a gradient. Each
+                element below gives its reason, and needs checking by eye.
               </p>
               {incomplete.map((rule) => (
                 <RuleGroup
