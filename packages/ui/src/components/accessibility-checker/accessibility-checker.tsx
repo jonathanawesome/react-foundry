@@ -7,7 +7,7 @@ import { IconButton } from '../icon-button/icon-button'
 import { Icon } from '../icon/icon'
 import { Scrollable } from '../scrollable/scrollable'
 import { Tooltip } from '../tooltip/tooltip'
-import { resolveTarget, selectorOf, type Violation } from './a11y-scan'
+import { resolveTarget, selectorOf, uncheckedReasons, type Violation } from './a11y-scan'
 import { accessibilityCheckerStyles } from './accessibility-checker.css'
 
 interface AccessibilityCheckerProps {
@@ -47,10 +47,22 @@ interface RuleGroupProps {
   onPin?: (target: HTMLElement | null) => void
   onHover?: (target: HTMLElement | null) => void
   pinnedTarget: HTMLElement | null
+  /**
+   * The rule comes from axe's incomplete bucket, so each node says why it could not be
+   * checked rather than what to fix. See {@link uncheckedReasons}.
+   */
+  unchecked?: boolean
 }
 
 /** One axe rule and every node that tripped it, collapsed until opened. */
-function RuleGroup({ rule, targetRef, onPin, onHover, pinnedTarget }: RuleGroupProps) {
+function RuleGroup({
+  rule,
+  targetRef,
+  onPin,
+  onHover,
+  pinnedTarget,
+  unchecked = false,
+}: RuleGroupProps) {
   return (
     <details className={accessibilityCheckerStyles.violation}>
       <summary className={accessibilityCheckerStyles.violationSummary}>
@@ -100,7 +112,9 @@ function RuleGroup({ rule, targetRef, onPin, onHover, pinnedTarget }: RuleGroupP
                   )}
                 </div>
                 <div className={accessibilityCheckerStyles.nodeMessage}>
-                  {node.failureSummary}
+                  {unchecked
+                    ? uncheckedReasons(node).map((reason) => <p key={reason}>{reason}</p>)
+                    : node.failureSummary}
                 </div>
               </div>
             )
@@ -366,6 +380,7 @@ export function AccessibilityChecker({
                 <RuleGroup
                   key={rule.id}
                   rule={rule}
+                  unchecked
                   targetRef={targetRef}
                   onPin={onPin}
                   onHover={onHover}

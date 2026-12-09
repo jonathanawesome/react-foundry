@@ -227,6 +227,26 @@ describe('incomplete results', () => {
     expect(screen.getByRole('button', { name: LOCATE })).toBeInTheDocument()
   })
 
+  // axe wraps every reason in "Fix any of the following", which is wrong for a node it
+  // never reached a verdict on: there is nothing to fix, only something it could not see.
+  it('gives each node its reason, without the failure template', async () => {
+    const reason =
+      "Element's background color could not be determined because it is overlapped by another element"
+    const unchecked = rule('color-contrast', '.first')
+    unchecked.nodes = [
+      {
+        ...node(['.first']),
+        any: [{ id: 'color-contrast', message: reason }] as never[],
+        failureSummary: `Fix any of the following:\n  ${reason}`,
+      },
+    ]
+    run.mockResolvedValue({ violations: [], incomplete: [unchecked] })
+    render(<Checker />)
+
+    expect(await screen.findByText(reason, {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(screen.queryByText(/Fix any of the following/)).not.toBeInTheDocument()
+  })
+
   // "Passed" beside results axe never reached a verdict on would overstate the scan.
   it('withholds the pass mark and counts them in the header', async () => {
     run.mockResolvedValue({
