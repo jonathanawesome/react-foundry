@@ -5,8 +5,12 @@ import userEvent from '@testing-library/user-event'
 import { useRef } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { AccessibilityChecker } from '../src/components/accessibility-checker/accessibility-checker'
+import {
+  AccessibilityChecker,
+  RECHECK_SHORTCUT,
+} from '../src/components/accessibility-checker/accessibility-checker'
 import { Preview } from '../src/components/preview/preview'
+import { TOOLBAR_SHORTCUTS } from '../src/components/toolbar/toolbar-shortcuts'
 import { useUIStore } from '../src/state'
 import { renderWithRouter } from './test-utils'
 
@@ -348,5 +352,71 @@ describe('scan triggers', () => {
 
     const count = screen.getByText(/1 issue/)
     expect(count.closest('[data-stale]')).toHaveAttribute('data-stale', 'false')
+  })
+})
+
+describe('re-running from the keyboard', () => {
+  beforeEach(() => {
+    run.mockReset()
+    run.mockResolvedValue({ violations: [], incomplete: [] })
+  })
+
+  const Harness = ({ isEnabled = true }: { isEnabled?: boolean }) => {
+    const ref = useRef<HTMLDivElement>(null)
+    return (
+      <>
+        <div ref={ref}>
+          <input aria-label="a preview's own field" />
+        </div>
+        <AccessibilityChecker targetRef={ref} isEnabled={isEnabled} />
+      </>
+    )
+  }
+
+  /** Waits out the scan the checker queues on mount, so later calls are the key's. */
+  async function renderSettled(isEnabled = true) {
+    render(<Harness isEnabled={isEnabled} />)
+    if (isEnabled) {
+      await waitFor(() => expect(run).toHaveBeenCalledTimes(1), { timeout: 3000 })
+    }
+    run.mockClear()
+  }
+
+  // The point of the key: the pointer stays where it is, so a state it is holding
+  // open is still on the canvas when axe reads it.
+  it('scans again on r, without the pointer leaving the preview', async () => {
+    await renderSettled()
+    await userEvent.keyboard(RECHECK_SHORTCUT)
+
+    await waitFor(() => expect(run).toHaveBeenCalledTimes(1))
+  })
+
+  it('leaves r alone while the checker is off', async () => {
+    await renderSettled(false)
+    await userEvent.keyboard(RECHECK_SHORTCUT)
+
+    expect(run).not.toHaveBeenCalled()
+  })
+
+  it('leaves an r typed into the preview alone', async () => {
+    await renderSettled()
+    await userEvent.type(screen.getByLabelText("a preview's own field"), 'rr')
+
+    expect(screen.getByLabelText("a preview's own field")).toHaveValue('rr')
+    expect(run).not.toHaveBeenCalled()
+  })
+
+  it('names the shortcut on the button', async () => {
+    await renderSettled()
+    await userEvent.hover(
+      screen.getByRole('button', { name: 'Re-run accessibility check' })
+    )
+
+    expect(screen.getByText(RECHECK_SHORTCUT).tagName).toBe('KBD')
+  })
+
+  // Both listeners sit on the window, so a shared key would fire both.
+  it('does not share a key with the toolbar', () => {
+    expect(Object.values(TOOLBAR_SHORTCUTS)).not.toContain(RECHECK_SHORTCUT)
   })
 })

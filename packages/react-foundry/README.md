@@ -737,6 +737,11 @@ Once enabled, the panel below the canvas scans on its own: on navigation, on a c
 and on a theme flip, each after a short debounce so the preview has settled before axe reads it
 back. Collapsing the panel suspends scanning... **re-run check** forces a scan whenever you want one.
 
+Re-run check is also on <kbd>R</kbd>, which is the way to scan something only a hover
+reveals. Moving the pointer to the button would end the hover and take the tooltip or hover
+card with it; the key leaves the pointer where it is. It follows the same rules as the
+[toolbar's shortcuts](#toolbar), and is bound only while the check is on.
+
 Each violation lists the nodes that tripped it. The crosshair on a node outlines it in the
 canvas and scrolls it to center; click again to clear, or hover the button to preview the
 outline without committing to it.

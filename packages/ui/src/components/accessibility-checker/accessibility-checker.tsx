@@ -1,5 +1,7 @@
 import { chromeSurfaceProps, ThemeContext } from '@react-foundry/style'
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
+
+import { useKeyShortcuts } from '../../key-shortcuts'
 import { Badge, type BadgeTone } from '../badge/badge'
 import { IconButton } from '../icon-button/icon-button'
 import { Icon } from '../icon/icon'
@@ -23,6 +25,15 @@ interface AccessibilityCheckerProps {
    */
   scanKey?: unknown
 }
+
+/**
+ * Re-runs the check from the keyboard.
+ *
+ * The button cannot reach a state the pointer is holding open: a tooltip or a hover
+ * card closes the moment the pointer leaves for the button. A key leaves the pointer
+ * where it is, so what the hover revealed is still there when axe reads the canvas.
+ */
+export const RECHECK_SHORTCUT = 'r'
 
 /** Long enough for a preview to settle after a navigation or a control change. */
 const SCAN_DEBOUNCE_MS = 500
@@ -224,6 +235,11 @@ export function AccessibilityChecker({
     return () => clearTimeout(timeout)
   }, [isEnabled, isExpanded, scanKey, resolvedTheme, runAccessibilityCheck])
 
+  // Bound only while the checker is on, so `r` is not swallowed for nothing when it is off.
+  useKeyShortcuts({
+    [RECHECK_SHORTCUT]: isEnabled ? () => void runAccessibilityCheck() : undefined,
+  })
+
   const countNodes = (rules: Violation[]) =>
     rules.reduce((sum, rule) => sum + rule.nodes.length, 0)
 
@@ -285,7 +301,7 @@ export function AccessibilityChecker({
           </span>
         </button>
 
-        <Tooltip label="Re-run accessibility check">
+        <Tooltip label="Re-run accessibility check" shortcut={RECHECK_SHORTCUT}>
           <IconButton
             icon="ArrowsClockwise"
             spin={isScanning}
